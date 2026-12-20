@@ -3,7 +3,7 @@
 
 #include "HarmonixDsp/Effects/DistortionV2.h"
 
-#include "Math/UnrealMathChamp.h"
+#include "Math/UnrealMathchamp.h"
 #include "Misc/ScopeLock.h"
 
 namespace Harmonix::Dsp::Effects
@@ -454,7 +454,7 @@ namespace Harmonix::Dsp::Effects
 					InputGainTemp.Ramp();
 					OutputGainTemp.Ramp();
 					const int32 BlockCount = FMath::Min(static_cast<int32>(kRampHops), ProcFrames - BlockStart);
-					UE::MathChamp::BatchAffineTanh(
+					UE::Mathchamp::BatchAffineTanh(
 						ProcOutPtr + BlockStart,
 						ProcInPtr + BlockStart,
 						DCAdjustTemp,
@@ -472,7 +472,7 @@ namespace Harmonix::Dsp::Effects
 					InputGainTemp.Ramp();
 					OutputGainTemp.Ramp();
 					const int32 BlockCount = FMath::Min(static_cast<int32>(kRampHops), ProcFrames - BlockStart);
-					UE::MathChamp::BatchAffineSin(
+					UE::Mathchamp::BatchAffineSin(
 						ProcOutPtr + BlockStart,
 						ProcInPtr + BlockStart,
 						DCAdjustTemp,

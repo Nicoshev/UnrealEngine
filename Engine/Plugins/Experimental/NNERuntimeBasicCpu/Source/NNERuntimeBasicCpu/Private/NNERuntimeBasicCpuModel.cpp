@@ -4,7 +4,7 @@
 #include "NNERuntimeBasicCpuModel.h"
 
 #include "NNE.h"
-#include "Math/UnrealMathChamp.h"
+#include "Math/UnrealMathchamp.h"
 #include "NNERuntimeBasicCpu.h"
 #include "NNERuntimeBasicCpuBuilder.h"
 
@@ -816,20 +816,20 @@ namespace UE::NNE::RuntimeBasic
 
 			if (OutputStride == InputOutputSize && InputStride == InputOutputSize)
 			{
-				UE::MathChamp::BatchElu(Output, Input, 1.0f, static_cast<SIZE_T>(BatchSize) * InputOutputSize);
+				UE::Mathchamp::BatchElu(Output, Input, 1.0f, static_cast<SIZE_T>(BatchSize) * InputOutputSize);
 			}
 			else
 			{
 				for (uint32 BatchIdx = 0; BatchIdx < BatchSize; BatchIdx++)
 				{
-					UE::MathChamp::BatchElu(Output + BatchIdx * OutputStride, Input + BatchIdx * InputStride, 1.0f, static_cast<SIZE_T>(InputOutputSize));
+					UE::Mathchamp::BatchElu(Output + BatchIdx * OutputStride, Input + BatchIdx * InputStride, 1.0f, static_cast<SIZE_T>(InputOutputSize));
 				}
 			}
 		}
 
 		static inline float GELU(const float X)
 		{
-			return X / (1.0f + UE::MathChamp::ScalarExp(-1.702f * X));
+			return X / (1.0f + UE::Mathchamp::ScalarExp(-1.702f * X));
 		}
 
 		static inline void OperatorGELU(
@@ -846,13 +846,13 @@ namespace UE::NNE::RuntimeBasic
 
 			if (OutputStride == InputOutputSize && InputStride == InputOutputSize)
 			{
-				UE::MathChamp::BatchQuickGelu(Output, Input, static_cast<SIZE_T>(BatchSize) * InputOutputSize);
+				UE::Mathchamp::BatchQuickGelu(Output, Input, static_cast<SIZE_T>(BatchSize) * InputOutputSize);
 			}
 			else
 			{
 				for (uint32 BatchIdx = 0; BatchIdx < BatchSize; BatchIdx++)
 				{
-					UE::MathChamp::BatchQuickGelu(Output + BatchIdx * OutputStride, Input + BatchIdx * InputStride, static_cast<SIZE_T>(InputOutputSize));
+					UE::Mathchamp::BatchQuickGelu(Output + BatchIdx * OutputStride, Input + BatchIdx * InputStride, static_cast<SIZE_T>(InputOutputSize));
 				}
 			}
 		}
@@ -871,13 +871,13 @@ namespace UE::NNE::RuntimeBasic
 
 			if (OutputStride == InputOutputSize && InputStride == InputOutputSize)
 			{
-				UE::MathChamp::BatchTanh(Output, Input, static_cast<SIZE_T>(BatchSize) * InputOutputSize);
+				UE::Mathchamp::BatchTanh(Output, Input, static_cast<SIZE_T>(BatchSize) * InputOutputSize);
 			}
 			else
 			{
 				for (uint32 BatchIdx = 0; BatchIdx < BatchSize; BatchIdx++)
 				{
-					UE::MathChamp::BatchTanh(Output + BatchIdx * OutputStride, Input + BatchIdx * InputStride, static_cast<SIZE_T>(InputOutputSize));
+					UE::Mathchamp::BatchTanh(Output + BatchIdx * OutputStride, Input + BatchIdx * InputStride, static_cast<SIZE_T>(InputOutputSize));
 				}
 			}
 		}
@@ -949,7 +949,7 @@ namespace UE::NNE::RuntimeBasic
 					BatchOut[Idx] = BatchIn[Idx] - Max;
 				}
 
-				UE::MathChamp::BatchExp(BatchOut, BatchOut, static_cast<SIZE_T>(InputOutputSize));
+				UE::Mathchamp::BatchExp(BatchOut, BatchOut, static_cast<SIZE_T>(InputOutputSize));
 
 				float Denom = 0.0f;
 				for (uint32 Idx = 0; Idx < InputOutputSize; Idx++)

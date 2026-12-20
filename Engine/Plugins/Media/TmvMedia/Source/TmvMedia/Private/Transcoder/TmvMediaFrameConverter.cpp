@@ -6,7 +6,7 @@
 #include "ColorManagement/TransferFunctions.h"
 #include "ImageCore.h"
 #include "ImageParallelFor.h"
-#include "Math/UnrealMathChamp.h"
+#include "Math/UnrealMathchamp.h"
 #include "MediaShaders.h"
 #include "SampleConverter/TmvMediaFrameMipImageBuffer.h"
 #include "SampleConverter/TmvMediaFrameMipMemoryBuffer.h"
@@ -102,7 +102,7 @@ namespace UE::TmvMedia::FrameConverter
 
 		static VectorRegister4Float EncodeVector(VectorRegister4Float InVec)
 		{
-			return UE::MathChamp::VectorPow(InVec, VectorSetFloat1(1.0f/2.2f));
+			return UE::Mathchamp::VectorPow(InVec, VectorSetFloat1(1.0f/2.2f));
 		}
 	};
 
@@ -117,7 +117,7 @@ namespace UE::TmvMedia::FrameConverter
 		static VectorRegister4Float EncodeVector(VectorRegister4Float InVec)
 		{
 			VectorRegister4Float LinearResult = VectorMultiply(InVec, VectorSetFloat1(12.92f));
-			VectorRegister4Float PowResult = VectorMultiplyAdd(UE::MathChamp::VectorPow(InVec, VectorSetFloat1(1.0f/2.4f)), VectorSetFloat1(1.055f), VectorSetFloat1(-0.055f));
+			VectorRegister4Float PowResult = VectorMultiplyAdd(UE::Mathchamp::VectorPow(InVec, VectorSetFloat1(1.0f/2.4f)), VectorSetFloat1(1.055f), VectorSetFloat1(-0.055f));
 			return VectorSelect(VectorCompareLE(InVec, VectorSetFloat1(0.04045f / 12.92f)), LinearResult, PowResult);
 		}
 	};
@@ -139,10 +139,10 @@ namespace UE::TmvMedia::FrameConverter
 			const float c2 = 2413 / 4096.0f * 32.f;
 			const float c3 = 2392 / 4096.0f * 32.f;
 
-			VectorRegister4Float V1 = UE::MathChamp::VectorPow(VectorDivide(InVec, VectorSetFloat1(Lp)), VectorSetFloat1(m1));
+			VectorRegister4Float V1 = UE::Mathchamp::VectorPow(VectorDivide(InVec, VectorSetFloat1(Lp)), VectorSetFloat1(m1));
 			VectorRegister4Float Num = VectorMultiplyAdd(V1, VectorSetFloat1(c2), VectorSetFloat1(c1));
 			VectorRegister4Float Den = VectorMultiplyAdd(V1, VectorSetFloat1(c3), VectorSetFloat1(1.0f));
-			return UE::MathChamp::VectorPow(VectorDivide(Num, Den), VectorSetFloat1(m2));
+			return UE::Mathchamp::VectorPow(VectorDivide(Num, Den), VectorSetFloat1(m2));
 		}
 	};
 
@@ -161,9 +161,9 @@ namespace UE::TmvMedia::FrameConverter
 			const VectorRegister4Float E = VectorAbs(InVec);
 			const VectorRegister4Float SqrtBranch = VectorSqrt(VectorMultiply(E, VectorSetFloat1(3.0f)));
 			const VectorRegister4Float LogArg = VectorMax(VectorMultiplyAdd(E, VectorSetFloat1(12.0f), VectorSetFloat1(-Color::HLG::b)), GlobalVectorConstants::SmallNumber);
-			const VectorRegister4Float LogBranch = VectorMultiplyAdd(UE::MathChamp::VectorLog(LogArg), VectorSetFloat1(Color::HLG::a), VectorSetFloat1(Color::HLG::c));
+			const VectorRegister4Float LogBranch = VectorMultiplyAdd(UE::Mathchamp::VectorLog(LogArg), VectorSetFloat1(Color::HLG::a), VectorSetFloat1(Color::HLG::c));
 			const VectorRegister4Float UnsignedOut = VectorSelect(VectorCompareLE(E, VectorSetFloat1(1.0f / 12.0f)), SqrtBranch, LogBranch);
-			return VectorMin(UE::MathChamp::VectorCopysign(UnsignedOut, InVec), VectorOneFloat());
+			return VectorMin(UE::Mathchamp::VectorCopysign(UnsignedOut, InVec), VectorOneFloat());
 		}
 	};
 
@@ -180,7 +180,7 @@ namespace UE::TmvMedia::FrameConverter
 			VectorRegister4Float LinearResult = VectorMultiplyAdd(InVec, VectorSetFloat1(76.2102946929f / (0.01125f * 1023.0f)), VectorSetFloat1(95.0f/1023.0f));
 
 			VectorRegister4Float LogResultTmp = VectorMultiplyAdd(InVec, VectorSetFloat1(1.0f/0.19f), VectorSetFloat1(0.01f/0.19f));
-			VectorRegister4Float LogResult = VectorMultiplyAdd(UE::MathChamp::VectorLog10(LogResultTmp), VectorSetFloat1(261.5f / 1023.0f), VectorSetFloat1(420.0f / 1023.0f));
+			VectorRegister4Float LogResult = VectorMultiplyAdd(UE::Mathchamp::VectorLog10(LogResultTmp), VectorSetFloat1(261.5f / 1023.0f), VectorSetFloat1(420.0f / 1023.0f));
 			return VectorSelect(VectorCompareGE(InVec, VectorSetFloat1(0.01125000f)), LogResult, LinearResult); // Value >= 0.01125000f -> Select LogResult
 		}
 	};

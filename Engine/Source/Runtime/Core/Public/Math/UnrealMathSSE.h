@@ -114,7 +114,7 @@ typedef struct
 
 namespace SSE
 {
-	// MathChamp-backed SIMD float4 transcendentals (with sse_mathfun / scalar fallback on pre-AVX2 CPUs)
+	// Mathchamp-backed SIMD float4 transcendentals (with sse_mathfun / scalar fallback on pre-AVX2 CPUs)
 	CORE_API VectorRegister4Float sin_ps    (VectorRegister4Float x);
 	CORE_API VectorRegister4Float cos_ps    (VectorRegister4Float x);
 	CORE_API void                 sincos_ps (VectorRegister4Float x, VectorRegister4Float* s, VectorRegister4Float* c);
@@ -133,7 +133,7 @@ namespace SSE
 };
 
 #if UE_SSE_INLINE_MATHCHAMP
-namespace UE::Math::MathChampSSEPrivate
+namespace UE::Math::MathchampSSEPrivate
 {
 	FORCEINLINE mathlib::Vec<float> ToVec(VectorRegister4Float V)
 	{
@@ -1992,8 +1992,8 @@ FORCEINLINE VectorRegister4Double VectorCross(VectorRegister4Double Vec1, Vector
 FORCEINLINE VectorRegister4Float VectorPow(VectorRegister4Float Base, VectorRegister4Float Exponent)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(
-		UE::Math::MathChampSSEPrivate::ToVec(Base).pow(UE::Math::MathChampSSEPrivate::ToVec(Exponent)));
+	return UE::Math::MathchampSSEPrivate::FromVec(
+		UE::Math::MathchampSSEPrivate::ToVec(Base).pow(UE::Math::MathchampSSEPrivate::ToVec(Exponent)));
 #else
 	return SSE::pow_ps(Base, Exponent);
 #endif
@@ -2788,8 +2788,8 @@ FORCEINLINE VectorRegister4Float VectorMod(VectorRegister4Float X, VectorRegiste
 	VectorRegister4Float InvalidDivisorMask = VectorCompareLE(VectorAbs(Y), GlobalVectorConstants::SmallNumber);
 
 #if UE_SSE_INLINE_MATHCHAMP
-	VectorRegister4Float Result = UE::Math::MathChampSSEPrivate::FromVec(
-		UE::Math::MathChampSSEPrivate::ToVec(X).fmod(UE::Math::MathChampSSEPrivate::ToVec(Y)));
+	VectorRegister4Float Result = UE::Math::MathchampSSEPrivate::FromVec(
+		UE::Math::MathchampSSEPrivate::ToVec(X).fmod(UE::Math::MathchampSSEPrivate::ToVec(Y)));
 #else
 	VectorRegister4Float Result = SSE::fmod_ps(X, Y);
 #endif
@@ -2849,7 +2849,7 @@ FORCEINLINE VectorRegister4Double VectorStep(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorExp(VectorRegister4Float X)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).exp());
+	return UE::Math::MathchampSSEPrivate::FromVec(UE::Math::MathchampSSEPrivate::ToVec(X).exp());
 #else
 	return SSE::exp_ps(X);
 #endif
@@ -2874,7 +2874,7 @@ FORCEINLINE VectorRegister4Double VectorExp(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorExp2(VectorRegister4Float X)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).exp2());
+	return UE::Math::MathchampSSEPrivate::FromVec(UE::Math::MathchampSSEPrivate::ToVec(X).exp2());
 #else
 	return SSE::exp2_ps(X);
 #endif
@@ -2899,7 +2899,7 @@ FORCEINLINE VectorRegister4Double VectorExp2(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorLog(VectorRegister4Float X)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).log());
+	return UE::Math::MathchampSSEPrivate::FromVec(UE::Math::MathchampSSEPrivate::ToVec(X).log());
 #else
 	return SSE::log_ps(X);
 #endif
@@ -2924,7 +2924,7 @@ FORCEINLINE VectorRegister4Double VectorLog(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorLog2(VectorRegister4Float X)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).log2());
+	return UE::Math::MathchampSSEPrivate::FromVec(UE::Math::MathchampSSEPrivate::ToVec(X).log2());
 #else
 	return SSE::log2_ps(X);
 #endif
@@ -2965,7 +2965,7 @@ namespace VectorSinConstantsSSE
 FORCEINLINE VectorRegister4Float VectorSin(VectorRegister4Float V)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(V).sin());
+	return UE::Math::MathchampSSEPrivate::FromVec(UE::Math::MathchampSSEPrivate::ToVec(V).sin());
 #else
 	return SSE::sin_ps(V);
 #endif
@@ -2990,7 +2990,7 @@ FORCEINLINE VectorRegister4Double VectorSin(VectorRegister4Double V)
 FORCEINLINE VectorRegister4Float VectorCos(VectorRegister4Float V)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(V).cos());
+	return UE::Math::MathchampSSEPrivate::FromVec(UE::Math::MathchampSSEPrivate::ToVec(V).cos());
 #else
 	return SSE::cos_ps(V);
 #endif
@@ -3022,9 +3022,9 @@ FORCEINLINE VectorRegister4Double VectorCos(VectorRegister4Double V)
 FORCEINLINE void VectorSinCos(VectorRegister4Float* RESTRICT VSinAngles, VectorRegister4Float* RESTRICT VCosAngles, const VectorRegister4Float* RESTRICT VAngles)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	const mathlib::Vec<float> AnglesVec = UE::Math::MathChampSSEPrivate::ToVec(*VAngles);
-	*VSinAngles = UE::Math::MathChampSSEPrivate::FromVec(AnglesVec.sin());
-	*VCosAngles = UE::Math::MathChampSSEPrivate::FromVec(AnglesVec.cos());
+	const mathlib::Vec<float> AnglesVec = UE::Math::MathchampSSEPrivate::ToVec(*VAngles);
+	*VSinAngles = UE::Math::MathchampSSEPrivate::FromVec(AnglesVec.sin());
+	*VCosAngles = UE::Math::MathchampSSEPrivate::FromVec(AnglesVec.cos());
 #else
 	SSE::sincos_ps(*VAngles, VSinAngles, VCosAngles);
 #endif
@@ -3047,7 +3047,7 @@ FORCEINLINE void VectorSinCos(VectorRegister4Double* RESTRICT VSinAngles, Vector
 FORCEINLINE VectorRegister4Float VectorTan(VectorRegister4Float X)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).tan());
+	return UE::Math::MathchampSSEPrivate::FromVec(UE::Math::MathchampSSEPrivate::ToVec(X).tan());
 #else
 	return SSE::tan_ps(X);
 #endif
@@ -3072,7 +3072,7 @@ FORCEINLINE VectorRegister4Double VectorTan(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorASin(VectorRegister4Float X)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).asin());
+	return UE::Math::MathchampSSEPrivate::FromVec(UE::Math::MathchampSSEPrivate::ToVec(X).asin());
 #else
 	return SSE::asin_ps(X);
 #endif
@@ -3097,7 +3097,7 @@ FORCEINLINE VectorRegister4Double VectorASin(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorACos(VectorRegister4Float X)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).acos());
+	return UE::Math::MathchampSSEPrivate::FromVec(UE::Math::MathchampSSEPrivate::ToVec(X).acos());
 #else
 	return SSE::acos_ps(X);
 #endif
@@ -3122,7 +3122,7 @@ FORCEINLINE VectorRegister4Double VectorACos(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorATan(VectorRegister4Float X)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).atan());
+	return UE::Math::MathchampSSEPrivate::FromVec(UE::Math::MathchampSSEPrivate::ToVec(X).atan());
 #else
 	return SSE::atan_ps(X);
 #endif
@@ -3147,8 +3147,8 @@ FORCEINLINE VectorRegister4Double VectorATan(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorATan2(VectorRegister4Float Y, VectorRegister4Float X)
 {
 #if UE_SSE_INLINE_MATHCHAMP
-	return UE::Math::MathChampSSEPrivate::FromVec(
-		UE::Math::MathChampSSEPrivate::ToVec(Y).atan2(UE::Math::MathChampSSEPrivate::ToVec(X)));
+	return UE::Math::MathchampSSEPrivate::FromVec(
+		UE::Math::MathchampSSEPrivate::ToVec(Y).atan2(UE::Math::MathchampSSEPrivate::ToVec(X)));
 #else
 	return SSE::atan2_ps(Y, X);
 #endif

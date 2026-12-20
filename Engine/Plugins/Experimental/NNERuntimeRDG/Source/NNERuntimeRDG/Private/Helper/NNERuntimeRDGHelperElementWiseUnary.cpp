@@ -3,7 +3,7 @@
 
 #include "NNERuntimeRDGHelperElementWiseUnary.h"
 
-#include "Math/UnrealMathChamp.h"
+#include "Math/UnrealMathchamp.h"
 #include "Math/UnrealMathUtility.h"
 #include "NNERuntimeRDGTensor.h"
 #include "NNETypes.h"
@@ -16,32 +16,32 @@ namespace UE::NNERuntimeRDG::Private::CPUHelper::ElementWiseUnary
 	
 	template<> float Apply<EElementWiseUnaryOperatorType::Abs>(float X, float Alpha, float Beta, float Gamma) { return FMath::Abs(X); }
 
-	template<> float Apply<EElementWiseUnaryOperatorType::Acos>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarAcos(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Acos>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarAcos(X); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Acosh>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarAcosh(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Acosh>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarAcosh(X); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Asin>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarAsin(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Asin>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarAsin(X); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Asinh>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarAsinh(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Asinh>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarAsinh(X); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Atan>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarAtan(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Atan>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarAtan(X); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Atanh>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarAtanh(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Atanh>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarAtanh(X); }
 
 	template<> float Apply<EElementWiseUnaryOperatorType::Ceil>(float X, float Alpha, float Beta, float Gamma) { return FMath::CeilToFloat(X); }
 
 	template<> float Apply<EElementWiseUnaryOperatorType::Clip>(float X, float Alpha, float Beta, float Gamma) { return FMath::Clamp(X, Alpha, Beta); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Cos>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarCos(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Cos>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarCos(X); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Cosh>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarCosh(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Cosh>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarCosh(X); }
 	
 	template<> float Apply<EElementWiseUnaryOperatorType::Elu>(float X, float Alpha, float Beta, float Gamma) {
 		//https://github.com/onnx/onnx/blob/main/docs/Operators.md#elu
-		return (X >= 0.0f) ? X : (Alpha * UE::MathChamp::ScalarExpm1(X));
+		return (X >= 0.0f) ? X : (Alpha * UE::Mathchamp::ScalarExpm1(X));
 	}
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Exp>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarExp(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Exp>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarExp(X); }
 
 	template<> float Apply<EElementWiseUnaryOperatorType::Floor>(float X, float Alpha, float Beta, float Gamma) { return FMath::Floor(X); }
 
@@ -61,7 +61,7 @@ namespace UE::NNERuntimeRDG::Private::CPUHelper::ElementWiseUnary
 
 	template<> float Apply<EElementWiseUnaryOperatorType::LeakyRelu>(float X, float Alpha, float Beta, float Gamma) { return (X >= 0.0f) ? X : Alpha * X; }
 
-	template<> float Apply<EElementWiseUnaryOperatorType::Log>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarLog(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Log>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarLog(X); }
 
 	template<> float Apply<EElementWiseUnaryOperatorType::Neg>(float X, float Alpha, float Beta, float Gamma) { return -X; }
 
@@ -73,54 +73,54 @@ namespace UE::NNERuntimeRDG::Private::CPUHelper::ElementWiseUnary
 
 	template<> float Apply<EElementWiseUnaryOperatorType::Selu>(float X, float Alpha, float Beta, float Gamma) {
 		//https://github.com/onnx/onnx/blob/main/docs/Operators.md#Selu
-		return (X > 0.0f) ? (Gamma * X) : (Gamma * Alpha * UE::MathChamp::ScalarExpm1(X));
+		return (X > 0.0f) ? (Gamma * X) : (Gamma * Alpha * UE::Mathchamp::ScalarExpm1(X));
 	}
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Sigmoid>(float X, float Alpha, float Beta, float Gamma) { return 1.0f / (1.0f + UE::MathChamp::ScalarExp(-X)); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Sigmoid>(float X, float Alpha, float Beta, float Gamma) { return 1.0f / (1.0f + UE::Mathchamp::ScalarExp(-X)); }
 	
 	template<> float Apply<EElementWiseUnaryOperatorType::Sign>(float X, float Alpha, float Beta, float Gamma) { return FMath::Sign(X); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Sin>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarSin(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Sin>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarSin(X); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Sinh>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarSinh(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Sinh>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarSinh(X); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Softplus>(float X, float Alpha, float Beta, float Gamma) { return FMath::Max(X, 0.0f) + UE::MathChamp::ScalarLog1p(UE::MathChamp::ScalarExp(-FMath::Abs(X))); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Softplus>(float X, float Alpha, float Beta, float Gamma) { return FMath::Max(X, 0.0f) + UE::Mathchamp::ScalarLog1p(UE::Mathchamp::ScalarExp(-FMath::Abs(X))); }
 	
 	template<> float Apply<EElementWiseUnaryOperatorType::Softsign>(float X, float Alpha, float Beta, float Gamma) { return X / (1.0f + FMath::Abs(X)); }
 	
 	template<> float Apply<EElementWiseUnaryOperatorType::Sqrt>(float X, float Alpha, float Beta, float Gamma) { return FMath::Sqrt(X); }
 	
-	template<> float Apply<EElementWiseUnaryOperatorType::Tan>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarTan(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Tan>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarTan(X); }
 
-	template<> float Apply<EElementWiseUnaryOperatorType::Tanh>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarTanh(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Tanh>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarTanh(X); }
 
-	template<> float Apply<EElementWiseUnaryOperatorType::Erf>(float X, float Alpha, float Beta, float Gamma) { return UE::MathChamp::ScalarErf(X); }
+	template<> float Apply<EElementWiseUnaryOperatorType::Erf>(float X, float Alpha, float Beta, float Gamma) { return UE::Mathchamp::ScalarErf(X); }
 
 	template<EElementWiseUnaryOperatorType OpType>
 	void ApplyFloatBatch(float* Out, const float* In, SIZE_T Num, float Alpha, float Beta, float Gamma)
 	{
-		if constexpr (OpType == EElementWiseUnaryOperatorType::Acos) { UE::MathChamp::BatchAcos(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Acosh) { UE::MathChamp::BatchAcosh(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Asin) { UE::MathChamp::BatchAsin(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Asinh) { UE::MathChamp::BatchAsinh(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Atan) { UE::MathChamp::BatchAtan(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Atanh) { UE::MathChamp::BatchAtanh(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Ceil) { UE::MathChamp::BatchCeil(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Cos) { UE::MathChamp::BatchCos(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Cosh) { UE::MathChamp::BatchCosh(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Elu) { UE::MathChamp::BatchElu(Out, In, Alpha, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Erf) { UE::MathChamp::BatchErf(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Exp) { UE::MathChamp::BatchExp(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Floor) { UE::MathChamp::BatchFloor(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Log) { UE::MathChamp::BatchLog(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Round) { UE::MathChamp::BatchRound(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Selu) { UE::MathChamp::BatchSelu(Out, In, Alpha, Gamma, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Sigmoid) { UE::MathChamp::BatchSigmoid(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Sin) { UE::MathChamp::BatchSin(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Sinh) { UE::MathChamp::BatchSinh(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Softplus) { UE::MathChamp::BatchSoftplus(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Tan) { UE::MathChamp::BatchTan(Out, In, Num); }
-		else if constexpr (OpType == EElementWiseUnaryOperatorType::Tanh) { UE::MathChamp::BatchTanh(Out, In, Num); }
+		if constexpr (OpType == EElementWiseUnaryOperatorType::Acos) { UE::Mathchamp::BatchAcos(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Acosh) { UE::Mathchamp::BatchAcosh(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Asin) { UE::Mathchamp::BatchAsin(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Asinh) { UE::Mathchamp::BatchAsinh(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Atan) { UE::Mathchamp::BatchAtan(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Atanh) { UE::Mathchamp::BatchAtanh(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Ceil) { UE::Mathchamp::BatchCeil(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Cos) { UE::Mathchamp::BatchCos(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Cosh) { UE::Mathchamp::BatchCosh(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Elu) { UE::Mathchamp::BatchElu(Out, In, Alpha, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Erf) { UE::Mathchamp::BatchErf(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Exp) { UE::Mathchamp::BatchExp(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Floor) { UE::Mathchamp::BatchFloor(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Log) { UE::Mathchamp::BatchLog(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Round) { UE::Mathchamp::BatchRound(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Selu) { UE::Mathchamp::BatchSelu(Out, In, Alpha, Gamma, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Sigmoid) { UE::Mathchamp::BatchSigmoid(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Sin) { UE::Mathchamp::BatchSin(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Sinh) { UE::Mathchamp::BatchSinh(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Softplus) { UE::Mathchamp::BatchSoftplus(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Tan) { UE::Mathchamp::BatchTan(Out, In, Num); }
+		else if constexpr (OpType == EElementWiseUnaryOperatorType::Tanh) { UE::Mathchamp::BatchTanh(Out, In, Num); }
 		else
 		{
 			for (SIZE_T i = 0; i < Num; ++i)

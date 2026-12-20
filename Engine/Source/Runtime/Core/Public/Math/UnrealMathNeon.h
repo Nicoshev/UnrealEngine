@@ -145,7 +145,7 @@ FORCEINLINE constexpr VectorRegister2Double MakeVectorRegister2DoubleConstant(do
 #endif
 
 #if UE_NEON_USE_MATHCHAMP
-namespace UE::Math::MathChampNeonPrivate
+namespace UE::Math::MathchampNeonPrivate
 {
 	FORCEINLINE mathlib::Vec<float> ToVec(VectorRegister4Float V)
 	{
@@ -1620,8 +1620,8 @@ FORCEINLINE VectorRegister4Double VectorCross(VectorRegister4Double Vec1, Vector
 FORCEINLINE VectorRegister4Float VectorPow(VectorRegister4Float Base, VectorRegister4Float Exponent)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(
-		UE::Math::MathChampNeonPrivate::ToVec(Base).pow(UE::Math::MathChampNeonPrivate::ToVec(Exponent)));
+	return UE::Math::MathchampNeonPrivate::FromVec(
+		UE::Math::MathchampNeonPrivate::ToVec(Base).pow(UE::Math::MathchampNeonPrivate::ToVec(Exponent)));
 #else
 	union U { 
 		VectorRegister4Float V; float F[4]; 
@@ -2308,9 +2308,9 @@ FORCEINLINE void VectorQuaternionMultiply(VectorRegister4Double* RESTRICT Result
 FORCEINLINE void VectorSinCos(VectorRegister4Float* RESTRICT VSinAngles, VectorRegister4Float* RESTRICT VCosAngles, const VectorRegister4Float* RESTRICT VAngles)
 {
 #if UE_NEON_USE_MATHCHAMP
-	const mathlib::Vec<float> AnglesVec = UE::Math::MathChampNeonPrivate::ToVec(*VAngles);
-	*VSinAngles = UE::Math::MathChampNeonPrivate::FromVec(AnglesVec.sin());
-	*VCosAngles = UE::Math::MathChampNeonPrivate::FromVec(AnglesVec.cos());
+	const mathlib::Vec<float> AnglesVec = UE::Math::MathchampNeonPrivate::ToVec(*VAngles);
+	*VSinAngles = UE::Math::MathchampNeonPrivate::FromVec(AnglesVec.sin());
+	*VCosAngles = UE::Math::MathchampNeonPrivate::FromVec(AnglesVec.cos());
 #else
 	// Map to [-pi, pi]
 	// X = A - 2pi * round(A/2pi)
@@ -2417,7 +2417,7 @@ inline bool VectorContainsNaNOrInfinite(VectorRegister4Double Vec)
 FORCEINLINE VectorRegister4Float VectorExp(VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(UE::Math::MathChampNeonPrivate::ToVec(X).exp());
+	return UE::Math::MathchampNeonPrivate::FromVec(UE::Math::MathchampNeonPrivate::ToVec(X).exp());
 #else
 	AlignedFloat4 Val(X);
 	return MakeVectorRegister(FMath::Exp(Val[0]), FMath::Exp(Val[1]), FMath::Exp(Val[2]), FMath::Exp(Val[3]));
@@ -2433,7 +2433,7 @@ FORCEINLINE VectorRegister4Double VectorExp(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorExp2(VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(UE::Math::MathChampNeonPrivate::ToVec(X).exp2());
+	return UE::Math::MathchampNeonPrivate::FromVec(UE::Math::MathchampNeonPrivate::ToVec(X).exp2());
 #else
 	AlignedFloat4 Val(X);
 	return MakeVectorRegister(FMath::Exp2(Val[0]), FMath::Exp2(Val[1]), FMath::Exp2(Val[2]), FMath::Exp2(Val[3]));
@@ -2449,7 +2449,7 @@ FORCEINLINE VectorRegister4Double VectorExp2(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorLog(VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(UE::Math::MathChampNeonPrivate::ToVec(X).log());
+	return UE::Math::MathchampNeonPrivate::FromVec(UE::Math::MathchampNeonPrivate::ToVec(X).log());
 #else
 	AlignedFloat4 Val(X);
 	return MakeVectorRegister(FMath::Loge(Val[0]), FMath::Loge(Val[1]), FMath::Loge(Val[2]), FMath::Loge(Val[3]));
@@ -2465,7 +2465,7 @@ FORCEINLINE VectorRegister4Double VectorLog(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorLog2(VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(UE::Math::MathChampNeonPrivate::ToVec(X).log2());
+	return UE::Math::MathchampNeonPrivate::FromVec(UE::Math::MathchampNeonPrivate::ToVec(X).log2());
 #else
 	AlignedFloat4 Val(X);
 	return MakeVectorRegister(FMath::Log2(Val[0]), FMath::Log2(Val[1]), FMath::Log2(Val[2]), FMath::Log2(Val[3]));
@@ -2481,7 +2481,7 @@ FORCEINLINE VectorRegister4Double VectorLog2(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorTan(VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(UE::Math::MathChampNeonPrivate::ToVec(X).tan());
+	return UE::Math::MathchampNeonPrivate::FromVec(UE::Math::MathchampNeonPrivate::ToVec(X).tan());
 #else
 	AlignedFloat4 Val(X);
 	return MakeVectorRegister(FMath::Tan(Val[0]), FMath::Tan(Val[1]), FMath::Tan(Val[2]), FMath::Tan(Val[3]));
@@ -2497,7 +2497,7 @@ FORCEINLINE VectorRegister4Double VectorTan(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorASin(VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(UE::Math::MathChampNeonPrivate::ToVec(X).asin());
+	return UE::Math::MathchampNeonPrivate::FromVec(UE::Math::MathchampNeonPrivate::ToVec(X).asin());
 #else
 	AlignedFloat4 Val(X);
 	return MakeVectorRegister(FMath::Asin(Val[0]), FMath::Asin(Val[1]), FMath::Asin(Val[2]), FMath::Asin(Val[3]));
@@ -2513,7 +2513,7 @@ FORCEINLINE VectorRegister4Double VectorASin(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorACos(VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(UE::Math::MathChampNeonPrivate::ToVec(X).acos());
+	return UE::Math::MathchampNeonPrivate::FromVec(UE::Math::MathchampNeonPrivate::ToVec(X).acos());
 #else
 	AlignedFloat4 Val(X);
 	return MakeVectorRegister(FMath::Acos(Val[0]), FMath::Acos(Val[1]), FMath::Acos(Val[2]), FMath::Acos(Val[3]));
@@ -2529,7 +2529,7 @@ FORCEINLINE VectorRegister4Double VectorACos(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorATan(VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(UE::Math::MathChampNeonPrivate::ToVec(X).atan());
+	return UE::Math::MathchampNeonPrivate::FromVec(UE::Math::MathchampNeonPrivate::ToVec(X).atan());
 #else
 	AlignedFloat4 Val(X);
 	return MakeVectorRegister(FMath::Atan(Val[0]), FMath::Atan(Val[1]), FMath::Atan(Val[2]), FMath::Atan(Val[3]));
@@ -2545,8 +2545,8 @@ FORCEINLINE VectorRegister4Double VectorATan(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorATan2(VectorRegister4Float Y, VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(
-		UE::Math::MathChampNeonPrivate::ToVec(Y).atan2(UE::Math::MathChampNeonPrivate::ToVec(X)));
+	return UE::Math::MathchampNeonPrivate::FromVec(
+		UE::Math::MathchampNeonPrivate::ToVec(Y).atan2(UE::Math::MathchampNeonPrivate::ToVec(X)));
 #else
 	AlignedFloat4 ValY(Y);
 	AlignedFloat4 ValX(X);
@@ -2614,8 +2614,8 @@ FORCEINLINE VectorRegister4Float VectorMod(VectorRegister4Float X, VectorRegiste
 	VectorRegister4Float InvalidDivisorMask = VectorCompareLE(VectorAbs(Y), GlobalVectorConstants::SmallNumber);
 
 #if UE_NEON_USE_MATHCHAMP
-	VectorRegister4Float Result = UE::Math::MathChampNeonPrivate::FromVec(
-		UE::Math::MathChampNeonPrivate::ToVec(X).fmod(UE::Math::MathChampNeonPrivate::ToVec(Y)));
+	VectorRegister4Float Result = UE::Math::MathchampNeonPrivate::FromVec(
+		UE::Math::MathchampNeonPrivate::ToVec(X).fmod(UE::Math::MathchampNeonPrivate::ToVec(Y)));
 #else
 	AlignedFloat4 XFloats(X), YFloats(Y);
 	XFloats[0] = fmodf(XFloats[0], YFloats[0]);
@@ -2683,7 +2683,7 @@ namespace VectorSinConstantsNEON
 FORCEINLINE VectorRegister4Float VectorSin(VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(UE::Math::MathChampNeonPrivate::ToVec(X).sin());
+	return UE::Math::MathchampNeonPrivate::FromVec(UE::Math::MathchampNeonPrivate::ToVec(X).sin());
 #else
 	VectorRegister4Float Y = VectorMultiply(X, GlobalVectorConstants::OneOverTwoPi);
 	Y = VectorSubtract(Y, VectorFloor(VectorAdd(Y, GlobalVectorConstants::FloatOneHalf)));
@@ -2705,7 +2705,7 @@ FORCEINLINE VectorRegister4Double VectorSin(VectorRegister4Double X)
 FORCEINLINE VectorRegister4Float VectorCos(VectorRegister4Float X)
 {
 #if UE_NEON_USE_MATHCHAMP
-	return UE::Math::MathChampNeonPrivate::FromVec(UE::Math::MathChampNeonPrivate::ToVec(X).cos());
+	return UE::Math::MathchampNeonPrivate::FromVec(UE::Math::MathchampNeonPrivate::ToVec(X).cos());
 #else
 	return VectorSin(VectorAdd(X, GlobalVectorConstants::PiByTwo));
 #endif

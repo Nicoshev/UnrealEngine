@@ -4,9 +4,9 @@
 using System.IO;
 using UnrealBuildTool;
 
-public class MathChamp : ModuleRules
+public class Mathchamp : ModuleRules
 {
-	public MathChamp(ReadOnlyTargetRules Target) : base(Target)
+	public Mathchamp(ReadOnlyTargetRules Target) : base(Target)
 	{
 		Type = ModuleType.External;
 		bDisableStaticAnalysis = true;

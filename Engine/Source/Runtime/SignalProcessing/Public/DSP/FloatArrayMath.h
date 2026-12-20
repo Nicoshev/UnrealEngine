@@ -313,7 +313,7 @@ namespace Audio
 	/** Perform complex conjugate as well as scale. */
 	SIGNALPROCESSING_API void ArrayScaledComplexConjugate(const float* RESTRICT InValues, const int32 Num, float* RESTRICT OutValues, const float Scale);
 
-	/** Vectorized deterministic element-wise transcendental and special math operations (backed by UE::MathChamp). */
+	/** Vectorized deterministic element-wise transcendental and special math operations (backed by UE::Mathchamp). */
 	SIGNALPROCESSING_API void ArraySin(TArrayView<const float> InValues, TArrayView<float> OutValues);
 	SIGNALPROCESSING_API void ArraySinInPlace(TArrayView<float> InOutValues);
 	SIGNALPROCESSING_API void ArrayCos(TArrayView<const float> InValues, TArrayView<float> OutValues);

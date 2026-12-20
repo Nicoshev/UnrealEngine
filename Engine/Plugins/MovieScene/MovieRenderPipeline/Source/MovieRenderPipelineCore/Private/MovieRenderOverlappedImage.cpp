@@ -3,7 +3,7 @@
 
 #include "MovieRenderOverlappedImage.h"
 
-#include "Math/UnrealMathChamp.h"
+#include "Math/UnrealMathchamp.h"
 #include "Math/Vector.h"
 #include "Math/VectorRegister.h"
 
@@ -702,7 +702,7 @@ void FImageOverlappedAccumulator::AccumulatePixelData(const FImagePixelData& InP
 			for (int32 ChanIter = 0; ChanIter < NumChannels; ChanIter++)
 			{
 				float* DstData = UnpackedDataStorage[ChanIter].GetData();
-				UE::MathChamp::BatchPowScalar(DstData, DstData, Gamma, DstSize);
+				UE::Mathchamp::BatchPowScalar(DstData, DstData, Gamma, DstSize);
 			}
 		} 
 

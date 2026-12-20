@@ -26,7 +26,7 @@
 #endif
 
 /**
- * UE::MathChamp wraps Meta's MathChamp (mathlib) family of 37 high-precision (<2 ULP),
+ * UE::Mathchamp wraps Meta's Mathchamp (mathlib) family of 37 high-precision (<2 ULP),
  * cross-platform bitwise-deterministic single-precision SIMD math functions across
  * ARM64 (NEON, SVE) and x86-64 (AVX2, AVX-512).
  *
@@ -36,9 +36,9 @@
  *   runtime-dispatch via CPUID to AVX-512 (16-wide) or AVX2+FMA (8-wide), falling back
  *   gracefully on pre-AVX2 CPUs.
  */
-namespace UE::MathChamp
+namespace UE::Mathchamp
 {
-	/** Returns true when a hardware MathChamp SIMD backend (NEON, SVE, AVX2, or AVX-512) is active on the current CPU. */
+	/** Returns true when a hardware Mathchamp SIMD backend (NEON, SVE, AVX2, or AVX-512) is active on the current CPU. */
 	CORE_API bool IsSupported();
 
 #if UE_MATHCHAMP_INLINE
@@ -89,7 +89,7 @@ namespace UE::MathChamp
 #endif
 
 	// -------------------------------------------------------------------------
-	// 4-wide VectorRegister4Float SIMD Operations (all 37 MathChamp kernels)
+	// 4-wide VectorRegister4Float SIMD Operations (all 37 Mathchamp kernels)
 	// -------------------------------------------------------------------------
 
 	UE_MATHCHAMP_DEFINE_VEC_1(VectorCeil, ceil)

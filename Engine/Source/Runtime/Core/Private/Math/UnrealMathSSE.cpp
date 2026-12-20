@@ -6,7 +6,7 @@
 #if PLATFORM_ENABLE_VECTORINTRINSICS && !PLATFORM_ENABLE_VECTORINTRINSICS_NEON
 
 #include "Math/Matrix.h"
-#include "Math/UnrealMathChamp.h"
+#include "Math/UnrealMathchamp.h"
 #define USE_SSE2
 #include "ThirdParty/SSEMathFun/sse_mathfun_extension.h"
 #undef USE_SSE2
@@ -16,55 +16,55 @@ namespace SSE
 
 CORE_API __m128 log_ps(__m128 x)
 {
-	if (LIKELY(UE::MathChamp::IsSupported()))
+	if (LIKELY(UE::Mathchamp::IsSupported()))
 	{
-		return UE::MathChamp::VectorLog(x);
+		return UE::Mathchamp::VectorLog(x);
 	}
 	return ::log_ps(x);
 }
 
 CORE_API __m128 log2_ps(__m128 x)
 {
-	return UE::MathChamp::VectorLog2(x);
+	return UE::Mathchamp::VectorLog2(x);
 }
 
 CORE_API __m128 exp_ps(__m128 x)
 {
-	if (LIKELY(UE::MathChamp::IsSupported()))
+	if (LIKELY(UE::Mathchamp::IsSupported()))
 	{
-		return UE::MathChamp::VectorExp(x);
+		return UE::Mathchamp::VectorExp(x);
 	}
 	return ::exp_ps(x);
 }
 
 CORE_API __m128 exp2_ps(__m128 x)
 {
-	return UE::MathChamp::VectorExp2(x);
+	return UE::Mathchamp::VectorExp2(x);
 }
 
 CORE_API __m128 sin_ps(__m128 x)
 {
-	if (LIKELY(UE::MathChamp::IsSupported()))
+	if (LIKELY(UE::Mathchamp::IsSupported()))
 	{
-		return UE::MathChamp::VectorSin(x);
+		return UE::Mathchamp::VectorSin(x);
 	}
 	return ::sin_ps(x);
 }
 
 CORE_API __m128 cos_ps(__m128 x)
 {
-	if (LIKELY(UE::MathChamp::IsSupported()))
+	if (LIKELY(UE::Mathchamp::IsSupported()))
 	{
-		return UE::MathChamp::VectorCos(x);
+		return UE::Mathchamp::VectorCos(x);
 	}
 	return ::cos_ps(x);
 }
 
 CORE_API void sincos_ps(__m128 x, __m128 *s, __m128 *c)
 {
-	if (LIKELY(UE::MathChamp::IsSupported()))
+	if (LIKELY(UE::Mathchamp::IsSupported()))
 	{
-		UE::MathChamp::VectorSinCos(s, c, x);
+		UE::Mathchamp::VectorSinCos(s, c, x);
 		return;
 	}
 	::sincos_ps(x, s, c);
@@ -72,58 +72,58 @@ CORE_API void sincos_ps(__m128 x, __m128 *s, __m128 *c)
 
 CORE_API __m128 tan_ps( __m128 x )
 {
-	if (LIKELY(UE::MathChamp::IsSupported()))
+	if (LIKELY(UE::Mathchamp::IsSupported()))
 	{
-		return UE::MathChamp::VectorTan(x);
+		return UE::Mathchamp::VectorTan(x);
 	}
 	return ::tancot_ps( x, 0 );
 }
 
 CORE_API __m128 cot_ps(__m128 x)
 {
-	if (LIKELY(UE::MathChamp::IsSupported()))
+	if (LIKELY(UE::Mathchamp::IsSupported()))
 	{
-		return _mm_div_ps(_mm_set1_ps(1.0f), UE::MathChamp::VectorTan(x));
+		return _mm_div_ps(_mm_set1_ps(1.0f), UE::Mathchamp::VectorTan(x));
 	}
 	return ::tancot_ps( x, 1 );
 }
 
 CORE_API __m128 asin_ps(__m128 x)
 {
-	return UE::MathChamp::VectorASin(x);
+	return UE::Mathchamp::VectorASin(x);
 }
 
 CORE_API __m128 acos_ps(__m128 x)
 {
-	return UE::MathChamp::VectorACos(x);
+	return UE::Mathchamp::VectorACos(x);
 }
 
 CORE_API __m128 atan_ps(__m128 x)
 {
-	if (LIKELY(UE::MathChamp::IsSupported()))
+	if (LIKELY(UE::Mathchamp::IsSupported()))
 	{
-		return UE::MathChamp::VectorATan(x);
+		return UE::Mathchamp::VectorATan(x);
 	}
 	return ::atan_ps(x);
 }
 
 CORE_API __m128 atan2_ps(__m128 y, __m128 x )
 {
-	if (LIKELY(UE::MathChamp::IsSupported()))
+	if (LIKELY(UE::Mathchamp::IsSupported()))
 	{
-		return UE::MathChamp::VectorATan2(y, x);
+		return UE::Mathchamp::VectorATan2(y, x);
 	}
 	return ::atan2_ps(y, x);
 }
 
 CORE_API __m128 pow_ps(__m128 base, __m128 exp)
 {
-	return UE::MathChamp::VectorPow(base, exp);
+	return UE::Mathchamp::VectorPow(base, exp);
 }
 
 CORE_API __m128 fmod_ps(__m128 x, __m128 y)
 {
-	return UE::MathChamp::VectorFmod(x, y);
+	return UE::Mathchamp::VectorFmod(x, y);
 }
 
 }

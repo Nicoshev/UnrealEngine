@@ -48,7 +48,7 @@ public class Core : ModuleRules
 		PublicDependencyModuleNames.Add("GuidelinesSupportLibrary");
 		PublicDependencyModuleNames.Add("TraceLog");
 		PublicDependencyModuleNames.Add("AtomicQueue");
-		PublicDependencyModuleNames.Add("MathChamp");
+		PublicDependencyModuleNames.Add("Mathchamp");
 
 		PrivateIncludePathModuleNames.AddRange([
 				"DerivedDataCache",

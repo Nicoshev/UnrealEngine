@@ -3,7 +3,7 @@
 
 #include "DSP/WaveShaper.h"
 #include "DSP/Dsp.h"
-#include "Math/UnrealMathChamp.h"
+#include "Math/UnrealMathchamp.h"
 
 namespace Audio
 {
@@ -12,8 +12,8 @@ namespace Audio
 		, OutputGain(1.0f)
 		, Bias(0.f)
 		, Type(EWaveShaperType::ATan)
-		, OneOverAtanAmount(1.f / UE::MathChamp::ScalarAtan(Amount))
-		, OneOverTanhAmount(1.f / UE::MathChamp::ScalarTanh(Amount))
+		, OneOverAtanAmount(1.f / UE::Mathchamp::ScalarAtan(Amount))
+		, OneOverTanhAmount(1.f / UE::Mathchamp::ScalarTanh(Amount))
 	{
 	}
 
@@ -28,8 +28,8 @@ namespace Audio
 	void FWaveShaper::SetAmount(const float InAmount)
 	{		
 		Amount = FMath::Max(InAmount, 1.f);
-		OneOverAtanAmount = 1.f / UE::MathChamp::ScalarAtan(Amount);
-		OneOverTanhAmount = 1.f / UE::MathChamp::ScalarTanh(Amount);
+		OneOverAtanAmount = 1.f / UE::Mathchamp::ScalarAtan(Amount);
+		OneOverTanhAmount = 1.f / UE::Mathchamp::ScalarTanh(Amount);
 	}
 
 	void FWaveShaper::SetBias(const float InBias)
@@ -54,7 +54,7 @@ namespace Audio
 
 	void FWaveShaper::ProcessAudio(const float InSample, float& OutSample)
 	{
-		OutSample = OutputGain * UE::MathChamp::ScalarAtan((InSample + Bias) * Amount) * OneOverAtanAmount;
+		OutSample = OutputGain * UE::Mathchamp::ScalarAtan((InSample + Bias) * Amount) * OneOverAtanAmount;
 	}
 
 	void FWaveShaper::ProcessAudioBuffer(const float* InBuffer, float* OutBuffer, int32 NumFrames)
@@ -92,7 +92,7 @@ namespace Audio
 	{
 		if (NumSamples > 0)
 		{
-			UE::MathChamp::BatchAffineAtan(OutBuffer, InBuffer, Bias, Amount, OutputGain * OneOverAtanAmount, static_cast<SIZE_T>(NumSamples));
+			UE::Mathchamp::BatchAffineAtan(OutBuffer, InBuffer, Bias, Amount, OutputGain * OneOverAtanAmount, static_cast<SIZE_T>(NumSamples));
 		}
 	}
 
@@ -123,7 +123,7 @@ namespace Audio
 	{
 		if (NumSamples > 0)
 		{
-			UE::MathChamp::BatchAffineSin(OutBuffer, InBuffer, Bias, Amount, HALF_PI, OutputGain, static_cast<SIZE_T>(NumSamples));
+			UE::Mathchamp::BatchAffineSin(OutBuffer, InBuffer, Bias, Amount, HALF_PI, OutputGain, static_cast<SIZE_T>(NumSamples));
 		}
 	}
 
@@ -131,7 +131,7 @@ namespace Audio
 	{
 		if (NumSamples > 0)
 		{
-			UE::MathChamp::BatchAffineTanh(OutBuffer, InBuffer, Bias, Amount, OutputGain * OneOverTanhAmount, static_cast<SIZE_T>(NumSamples));
+			UE::Mathchamp::BatchAffineTanh(OutBuffer, InBuffer, Bias, Amount, OutputGain * OneOverTanhAmount, static_cast<SIZE_T>(NumSamples));
 		}
 	}
 }

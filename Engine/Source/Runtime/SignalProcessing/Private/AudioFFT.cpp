@@ -6,7 +6,7 @@
 #include "DSP/BufferVectorOperations.h"
 #include "DSP/FloatArrayMath.h"
 #include "HAL/IConsoleManager.h"
-#include "Math/UnrealMathChamp.h"
+#include "Math/UnrealMathchamp.h"
 
 #define IFFT_PRESERVE_COMPLEX_COMPONENT 0
 
@@ -66,7 +66,7 @@ namespace Audio
 		{
 			WindowBuffer[FrameIndex] = static_cast<float>(FrameIndex) * PhaseDelta;
 		}
-		UE::MathChamp::BatchCos(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(NumFrames));
+		UE::Mathchamp::BatchCos(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(NumFrames));
 		for (int32 FrameIndex = 0; FrameIndex < NumFrames; ++FrameIndex)
 		{
 			WindowBuffer[FrameIndex] = 0.54f - (0.46f * WindowBuffer[FrameIndex]);
@@ -91,7 +91,7 @@ namespace Audio
 		{
 			WindowBuffer[FrameIndex] = static_cast<float>(FrameIndex) * PhaseDelta;
 		}
-		UE::MathChamp::BatchCos(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(NumFrames));
+		UE::Mathchamp::BatchCos(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(NumFrames));
 		for (int32 FrameIndex = 0; FrameIndex < NumFrames; ++FrameIndex)
 		{
 			WindowBuffer[FrameIndex] = 0.5f * (1.0f - WindowBuffer[FrameIndex]);
@@ -120,7 +120,7 @@ namespace Audio
 			WindowBuffer[FrameIndex] = static_cast<float>(FrameIndex) * PhaseDelta;
 		}
 		// cos(2*Phase) = 2*cos^2(Phase) - 1, so a single BatchCos evaluation yields both harmonics!
-		UE::MathChamp::BatchCos(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(HalfCount));
+		UE::Mathchamp::BatchCos(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(HalfCount));
 		for (int32 FrameIndex = 0; FrameIndex < HalfCount; ++FrameIndex)
 		{
 			const float CosP = WindowBuffer[FrameIndex];
@@ -152,8 +152,8 @@ namespace Audio
 			const float Norm = static_cast<float>(FrameIndex) * InvHalfN - 1.0f;
 			WindowBuffer[FrameIndex] = Beta * FMath::Sqrt(FMath::Max(0.0f, 1.0f - Norm * Norm));
 		}
-		UE::MathChamp::BatchI0(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(NumFrames));
-		const float InvDenom = 1.0f / UE::MathChamp::ScalarI0(Beta);
+		UE::Mathchamp::BatchI0(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(NumFrames));
+		const float InvDenom = 1.0f / UE::Mathchamp::ScalarI0(Beta);
 		for (int32 FrameIndex = 0; FrameIndex < NumFrames; ++FrameIndex)
 		{
 			WindowBuffer[FrameIndex] *= InvDenom;
