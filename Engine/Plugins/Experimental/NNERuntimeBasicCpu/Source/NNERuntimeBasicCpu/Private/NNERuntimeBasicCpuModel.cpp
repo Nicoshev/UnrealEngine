@@ -4,6 +4,7 @@
 #include "NNERuntimeBasicCpuModel.h"
 
 #include "NNE.h"
+#include "Math/UnrealMathChamp.h"
 #include "NNERuntimeBasicCpu.h"
 #include "NNERuntimeBasicCpuBuilder.h"
 
@@ -813,29 +814,22 @@ namespace UE::NNE::RuntimeBasic
 
 			NNE_RUNTIME_BASIC_CHECK_ALIASING_SIZE(Output, Input, InputOutputSize);
 
-#if NNE_RUNTIME_BASIC_ENABLE_ISPC
-			ispc::NNERuntimeBasicCPUOperatorELU(
-				Output,
-				Input,
-				BatchSize,
-				InputOutputSize,
-				OutputStride,
-				InputStride);
-#else
-			for (uint32 BatchIdx = 0; BatchIdx < BatchSize; BatchIdx++)
+			if (OutputStride == InputOutputSize && InputStride == InputOutputSize)
 			{
-				for (uint32 Idx = 0; Idx < InputOutputSize; Idx++)
+				UE::MathChamp::BatchElu(Output, Input, 1.0f, static_cast<SIZE_T>(BatchSize) * InputOutputSize);
+			}
+			else
+			{
+				for (uint32 BatchIdx = 0; BatchIdx < BatchSize; BatchIdx++)
 				{
-					const float Value = Input[BatchIdx * InputStride + Idx];
-					Output[BatchIdx * OutputStride + Idx] = Value > 0.0f ? Value : FMath::InvExpApprox(-Value) - 1.0f;
+					UE::MathChamp::BatchElu(Output + BatchIdx * OutputStride, Input + BatchIdx * InputStride, 1.0f, static_cast<SIZE_T>(InputOutputSize));
 				}
 			}
-#endif
 		}
 
 		static inline float GELU(const float X)
 		{
-			return X * Sigmoid(1.702f * X);
+			return X / (1.0f + UE::MathChamp::ScalarExp(-1.702f * X));
 		}
 
 		static inline void OperatorGELU(
@@ -850,23 +844,17 @@ namespace UE::NNE::RuntimeBasic
 
 			NNE_RUNTIME_BASIC_CHECK_ALIASING_SIZE(Output, Input, InputOutputSize);
 
-#if NNE_RUNTIME_BASIC_ENABLE_ISPC
-			ispc::NNERuntimeBasicCPUOperatorGELU(
-				Output,
-				Input,
-				BatchSize,
-				InputOutputSize,
-				OutputStride,
-				InputStride);
-#else
-			for (uint32 BatchIdx = 0; BatchIdx < BatchSize; BatchIdx++)
+			if (OutputStride == InputOutputSize && InputStride == InputOutputSize)
 			{
-				for (uint32 Idx = 0; Idx < InputOutputSize; Idx++)
+				UE::MathChamp::BatchQuickGelu(Output, Input, static_cast<SIZE_T>(BatchSize) * InputOutputSize);
+			}
+			else
+			{
+				for (uint32 BatchIdx = 0; BatchIdx < BatchSize; BatchIdx++)
 				{
-					Output[BatchIdx * OutputStride + Idx] = GELU(Input[BatchIdx * InputStride + Idx]);
+					UE::MathChamp::BatchQuickGelu(Output + BatchIdx * OutputStride, Input + BatchIdx * InputStride, static_cast<SIZE_T>(InputOutputSize));
 				}
 			}
-#endif
 		}
 
 		static inline void OperatorTanH(
@@ -881,23 +869,17 @@ namespace UE::NNE::RuntimeBasic
 
 			NNE_RUNTIME_BASIC_CHECK_ALIASING_SIZE(Output, Input, InputOutputSize);
 
-#if NNE_RUNTIME_BASIC_ENABLE_ISPC
-			ispc::NNERuntimeBasicCPUOperatorTanH(
-				Output,
-				Input,
-				BatchSize,
-				InputOutputSize,
-				OutputStride,
-				InputStride);
-#else
-			for (uint32 BatchIdx = 0; BatchIdx < BatchSize; BatchIdx++)
+			if (OutputStride == InputOutputSize && InputStride == InputOutputSize)
 			{
-				for (uint32 Idx = 0; Idx < InputOutputSize; Idx++)
+				UE::MathChamp::BatchTanh(Output, Input, static_cast<SIZE_T>(BatchSize) * InputOutputSize);
+			}
+			else
+			{
+				for (uint32 BatchIdx = 0; BatchIdx < BatchSize; BatchIdx++)
 				{
-					Output[BatchIdx * OutputStride + Idx] = FMath::Tanh(Input[BatchIdx * InputStride + Idx]);
+					UE::MathChamp::BatchTanh(Output + BatchIdx * OutputStride, Input + BatchIdx * InputStride, static_cast<SIZE_T>(InputOutputSize));
 				}
 			}
-#endif
 		}
 
 		static inline void OperatorPReLU(
@@ -946,36 +928,41 @@ namespace UE::NNE::RuntimeBasic
 
 			NNE_RUNTIME_BASIC_CHECK_ALIASING_SIZE(Output, Input, InputOutputSize);
 
-#if NNE_RUNTIME_BASIC_ENABLE_ISPC
-			ispc::NNERuntimeBasicCPUOperatorSoftmax(
-				Output,
-				Input,
-				BatchSize,
-				InputOutputSize,
-				OutputStride,
-				InputStride);
-#else
+			if (InputOutputSize == 0)
+			{
+				return;
+			}
+
 			for (uint32 BatchIdx = 0; BatchIdx < BatchSize; BatchIdx++)
 			{
+				const float* RESTRICT BatchIn = Input + BatchIdx * InputStride;
+				float* RESTRICT BatchOut = Output + BatchIdx * OutputStride;
+
 				float Max = 0.0f;
 				for (uint32 Idx = 0; Idx < InputOutputSize; Idx++)
 				{
-					Max = FMath::Max(Max, Input[BatchIdx * InputStride + Idx]);
+					Max = FMath::Max(Max, BatchIn[Idx]);
 				}
+
+				for (uint32 Idx = 0; Idx < InputOutputSize; Idx++)
+				{
+					BatchOut[Idx] = BatchIn[Idx] - Max;
+				}
+
+				UE::MathChamp::BatchExp(BatchOut, BatchOut, static_cast<SIZE_T>(InputOutputSize));
 
 				float Denom = 0.0f;
 				for (uint32 Idx = 0; Idx < InputOutputSize; Idx++)
 				{
-					Denom += FMath::Exp(Input[BatchIdx * InputStride + Idx] - Max);
+					Denom += BatchOut[Idx];
 				}
-				Denom = FMath::Max(Denom, 1e-8f);
+				const float InvDenom = 1.0f / FMath::Max(Denom, 1e-8f);
 
 				for (uint32 Idx = 0; Idx < InputOutputSize; Idx++)
 				{
-					Output[BatchIdx * OutputStride + Idx] = FMath::Exp(Input[BatchIdx * InputStride + Idx] - Max) / Denom;
+					BatchOut[Idx] *= InvDenom;
 				}
 			}
-#endif
 		}
 
 		static inline void OperatorMemoryCellUpdateMemory(

@@ -3,6 +3,7 @@
 
 #include "HarmonixDsp/Effects/DistortionV2.h"
 
+#include "Math/UnrealMathChamp.h"
 #include "Misc/ScopeLock.h"
 
 namespace Harmonix::Dsp::Effects
@@ -447,29 +448,38 @@ namespace Harmonix::Dsp::Effects
 			break;
 			case EDistortionTypeV2::Clean:
 			{
-				for (int32 i = 0; i < ProcFrames; ++i)
+				for (int32 BlockStart = 0; BlockStart < ProcFrames; BlockStart += kRampHops)
 				{
-					if (i % kRampHops == 0)
-					{
-						DCAdjustTemp.Ramp();
-						InputGainTemp.Ramp();
-						OutputGainTemp.Ramp();
-					}
-					ProcOutPtr[i] = tanhf((ProcInPtr[i] + DCAdjustTemp) * UE_HALF_PI * InputGainTemp) * OutputGainTemp;
+					DCAdjustTemp.Ramp();
+					InputGainTemp.Ramp();
+					OutputGainTemp.Ramp();
+					const int32 BlockCount = FMath::Min(static_cast<int32>(kRampHops), ProcFrames - BlockStart);
+					UE::MathChamp::BatchAffineTanh(
+						ProcOutPtr + BlockStart,
+						ProcInPtr + BlockStart,
+						DCAdjustTemp,
+						UE_HALF_PI * InputGainTemp,
+						OutputGainTemp,
+						static_cast<SIZE_T>(BlockCount));
 				}
 			}
 			break;
 			case EDistortionTypeV2::Warm:
 			{
-				for (int32 i = 0; i < ProcFrames; ++i)
+				for (int32 BlockStart = 0; BlockStart < ProcFrames; BlockStart += kRampHops)
 				{
-					if (i % kRampHops == 0)
-					{
-						DCAdjustTemp.Ramp();
-						InputGainTemp.Ramp();
-						OutputGainTemp.Ramp();
-					}
-					ProcOutPtr[i] = FMath::Sin((ProcInPtr[i] + DCAdjustTemp) * UE_HALF_PI * InputGainTemp) * OutputGainTemp;
+					DCAdjustTemp.Ramp();
+					InputGainTemp.Ramp();
+					OutputGainTemp.Ramp();
+					const int32 BlockCount = FMath::Min(static_cast<int32>(kRampHops), ProcFrames - BlockStart);
+					UE::MathChamp::BatchAffineSin(
+						ProcOutPtr + BlockStart,
+						ProcInPtr + BlockStart,
+						DCAdjustTemp,
+						UE_HALF_PI * InputGainTemp,
+						0.0f,
+						OutputGainTemp,
+						static_cast<SIZE_T>(BlockCount));
 				}
 			}
 			break;

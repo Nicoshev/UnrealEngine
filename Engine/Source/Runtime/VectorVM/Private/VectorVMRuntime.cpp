@@ -5,6 +5,7 @@
 
 #include "HAL/IConsoleManager.h"
 #include "Math/RandomStream.h"
+#include "Math/UnrealMathChamp.h"
 #include "VectorVM.h"
 #include "VectorVMBridge.h"
 #include "VectorVMTypes.h"
@@ -1513,20 +1514,29 @@ static VM_FORCEINLINE const uint8 *VVM_sincos(const bool CT_MultipleLoops, const
 		uint8 *P1   = BatchState->RegPtrTable[RegIndices[1]];
 		uint8 *P2   = BatchState->RegPtrTable[RegIndices[2]];
 		uint32 Inc0 = (uint32)BatchState->RegIncTable[RegIndices[0]];
-		uint8 *End = P1 + sizeof(FVecReg) * NumLoops;
-		do
+		if (Inc0 != 0)
 		{
-			VectorRegister4f R0 = VectorLoad((float *)P0);
-			P0 += Inc0;
-			VectorSinCos((VectorRegister4f *)P1, (VectorRegister4f *)P2, &R0);
-			P1 += sizeof(FVecReg);
-			P2 += sizeof(FVecReg);
-		} while (P1 < End);
+			UE::MathChamp::BatchSinCos((float *)P1, (float *)P2, (const float *)P0, static_cast<SIZE_T>(NumLoops) * 4);
+		}
+		else
+		{
+			VectorRegister4f SinVal;
+			VectorRegister4f CosVal;
+			UE::MathChamp::VectorSinCos(&SinVal, &CosVal, VectorLoad((const float *)P0));
+			uint8 *End = P1 + sizeof(FVecReg) * NumLoops;
+			do
+			{
+				VectorStore(SinVal, (float *)P1);
+				VectorStore(CosVal, (float *)P2);
+				P1 += sizeof(FVecReg);
+				P2 += sizeof(FVecReg);
+			} while (P1 < End);
+		}
 	}
 	else
 	{
-		VectorRegister4f r0 = VectorLoad((float *)BatchState->RegPtrTable[RegIndices[0]]);
-		VectorSinCos((VectorRegister4f *)BatchState->RegPtrTable[RegIndices[1]], (VectorRegister4f *)BatchState->RegPtrTable[RegIndices[2]], &r0);
+		VectorRegister4f r0 = VectorLoad((const float *)BatchState->RegPtrTable[RegIndices[0]]);
+		UE::MathChamp::VectorSinCos((VectorRegister4f *)BatchState->RegPtrTable[RegIndices[1]], (VectorRegister4f *)BatchState->RegPtrTable[RegIndices[2]], r0);
 	}
 	return InsPtr + 7;
 }
@@ -1544,6 +1554,9 @@ typedef VectorRegister4f (VVMFn_5f)  (FVectorVMBatchState *, VectorRegister4f a,
 typedef VectorRegister4i (VVMFn_1i)  (FVectorVMBatchState *, VectorRegister4i a);
 typedef VectorRegister4i (VVMFn_2i)  (FVectorVMBatchState *, VectorRegister4i a, VectorRegister4i b);
 typedef VectorRegister4i (VVMFn_3i)  (FVectorVMBatchState *, VectorRegister4i a, VectorRegister4i b, VectorRegister4i c);
+
+struct FVVM_MathChampTag1f {};
+struct FVVM_MathChampTag2f {};
 
 //Dispatch functions: these rely on VM_FORCEINLINE to actually force the function to be inlined
 VM_FORCEINLINE const uint8 *VVM_Dispatch_execFn0null_0null(const bool CT_MultipleLoops, const uint8 *InsPtr, FVectorVMBatchState *BatchState, FVectorVMExecContext *ExecCtx, VVMFn_null fn, int NumLoops)
@@ -1598,6 +1611,39 @@ VM_FORCEINLINE const uint8 *VVM_Dispatch_execFn1f_1f(const bool CT_MultipleLoops
 	return InsPtr + 5;
 }
 
+template <typename MathOpT, typename = std::enable_if_t<std::is_base_of_v<FVVM_MathChampTag1f, MathOpT>>>
+VM_FORCEINLINE const uint8 *VVM_Dispatch_execFn1f_1f(const bool CT_MultipleLoops, const uint8 *InsPtr, FVectorVMBatchState *BatchState, FVectorVMExecContext *ExecCtx, MathOpT, int NumLoops)
+{
+	uint16 *RegIndices = (uint16 *)InsPtr;
+	uint8 *P0 = BatchState->RegPtrTable[RegIndices[0]];
+	uint8 *P1 = BatchState->RegPtrTable[RegIndices[1]];
+	if (CT_MultipleLoops)
+	{
+		uint32 Inc0 = (uint32)BatchState->RegIncTable[RegIndices[0]];
+		if (Inc0 != 0)
+		{
+			MathOpT::Batch((float *)P1, (const float *)P0, static_cast<SIZE_T>(NumLoops) * 4);
+		}
+		else
+		{
+			VectorRegister4f Res = MathOpT::Single(VectorLoad((const float *)P0));
+			uint8 *End = P1 + sizeof(FVecReg) * NumLoops;
+			do
+			{
+				VectorStore(Res, (float *)P1);
+				P1 += sizeof(FVecReg);
+			} while (P1 < End);
+		}
+	}
+	else
+	{
+		VectorRegister4f R0 = VectorLoad((const float *)P0);
+		VectorRegister4f Res = MathOpT::Single(R0);
+		VectorStore(Res, (float *)P1);
+	}
+	return InsPtr + 5;
+}
+
 VM_FORCEINLINE const uint8 *VVM_Dispatch_execFn2f_1f(const bool CT_MultipleLoops, const uint8 *InsPtr, FVectorVMBatchState *BatchState, FVectorVMExecContext *ExecCtx, VVMFn_2f fn, int NumLoops)
 {
 	uint16 *RegIndices = (uint16 *)InsPtr;
@@ -1625,6 +1671,29 @@ VM_FORCEINLINE const uint8 *VVM_Dispatch_execFn2f_1f(const bool CT_MultipleLoops
 		VectorRegister4f R0 = VectorLoad((float *)P0);
 		VectorRegister4f R1 = VectorLoad((float *)P1);
 		VectorRegister4f Res = fn(BatchState, R0, R1);
+		VectorStore(Res, (float *)P2);
+	}
+	return InsPtr + 7;
+}
+
+template <typename MathOpT, typename = std::enable_if_t<std::is_base_of_v<FVVM_MathChampTag2f, MathOpT>>>
+VM_FORCEINLINE const uint8 *VVM_Dispatch_execFn2f_1f(const bool CT_MultipleLoops, const uint8 *InsPtr, FVectorVMBatchState *BatchState, FVectorVMExecContext *ExecCtx, MathOpT, int NumLoops)
+{
+	uint16 *RegIndices = (uint16 *)InsPtr;
+	uint8 *P0 = BatchState->RegPtrTable[RegIndices[0]];
+	uint8 *P1 = BatchState->RegPtrTable[RegIndices[1]];
+	uint8 *P2 = BatchState->RegPtrTable[RegIndices[2]];
+	if (CT_MultipleLoops)
+	{
+		const bool bConst0 = BatchState->RegIncTable[RegIndices[0]] == 0;
+		const bool bConst1 = BatchState->RegIncTable[RegIndices[1]] == 0;
+		MathOpT::Batch((float *)P2, (const float *)P0, bConst0, (const float *)P1, bConst1, static_cast<SIZE_T>(NumLoops) * 4);
+	}
+	else
+	{
+		VectorRegister4f R0 = VectorLoad((const float *)P0);
+		VectorRegister4f R1 = VectorLoad((const float *)P1);
+		VectorRegister4f Res = MathOpT::Single(R0, R1);
 		VectorStore(Res, (float *)P2);
 	}
 	return InsPtr + 7;
@@ -1930,27 +1999,46 @@ VM_FORCEINLINE VectorRegister4f VVM_Exec1f_rsq                             (FVec
 VM_FORCEINLINE VectorRegister4f VVM_Exec1f_sqrt                            (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorSelect(VectorCompareGT(a, VVM_m128Const(Epsilon)), VectorSqrt(a), VectorZeroFloat()); }
 VM_FORCEINLINE VectorRegister4f VVM_Exec1f_neg                             (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorNegate(a); }
 VM_FORCEINLINE VectorRegister4f VVM_Exec1f_abs                             (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorAbs(a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_exp                             (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorExp(a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_exp2                            (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorExp2(a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_log                             (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorSelect(VectorCompareGT(a, VectorZeroFloat()), VectorLog(a), VectorZeroFloat()); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_log2                            (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorLog2(a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_sin                             (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorSin(a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_cos                             (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorCos(a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_tan                             (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorTan(a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_acos                            (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorATan2(VVM_Exec1f_sqrt(BatchState, VectorMultiply(VectorSubtract(VVM_m128Const(One), a), VectorAdd(VVM_m128Const(One), a))), a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_asin                            (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorSubtract(VVM_m128Const(QuarterPi), VVM_Exec1f_acos(BatchState, a)); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_atan                            (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorATan(a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec2f_atan2                           (FVectorVMBatchState *BatchState, VectorRegister4f a, VectorRegister4f b)                                                            { return VectorATan2(a, b); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_ceil                            (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorCeil(a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_floor                           (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorFloor(a); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec2f_fmod                            (FVectorVMBatchState *BatchState, VectorRegister4f a, VectorRegister4f b)                                                            { return VectorMod(a, b); }
+#define VVM_DEFINE_MATHCHAMP_1F(Name, BatchCall, SingleCall) \
+	struct FVVM_Op_##Name : FVVM_MathChampTag1f \
+	{ \
+		static VM_FORCEINLINE void Batch(float* Out, const float* In, SIZE_T Num) { BatchCall; } \
+		static VM_FORCEINLINE VectorRegister4f Single(VectorRegister4f A) { return SingleCall; } \
+	}; \
+	static constexpr FVVM_Op_##Name VVM_Exec1f_##Name{}
+
+#define VVM_DEFINE_MATHCHAMP_2F(Name, BatchCall, SingleCall) \
+	struct FVVM_Op_##Name : FVVM_MathChampTag2f \
+	{ \
+		static VM_FORCEINLINE void Batch(float* Out, const float* A, bool bAConst, const float* B, bool bBConst, SIZE_T Num) { BatchCall; } \
+		static VM_FORCEINLINE VectorRegister4f Single(VectorRegister4f A, VectorRegister4f B) { return SingleCall; } \
+	}; \
+	static constexpr FVVM_Op_##Name VVM_Exec2f_##Name{}
+
+VVM_DEFINE_MATHCHAMP_1F(exp,   UE::MathChamp::BatchExp(Out, In, Num),         UE::MathChamp::VectorExp(A));
+VVM_DEFINE_MATHCHAMP_1F(exp2,  UE::MathChamp::BatchExp2(Out, In, Num),        UE::MathChamp::VectorExp2(A));
+VVM_DEFINE_MATHCHAMP_1F(log,   UE::MathChamp::BatchLogSafeZero(Out, In, Num), VectorSelect(VectorCompareGT(A, VectorZeroFloat()), UE::MathChamp::VectorLog(A), VectorZeroFloat()));
+VVM_DEFINE_MATHCHAMP_1F(log2,  UE::MathChamp::BatchLog2(Out, In, Num),        UE::MathChamp::VectorLog2(A));
+VVM_DEFINE_MATHCHAMP_1F(sin,   UE::MathChamp::BatchSin(Out, In, Num),         UE::MathChamp::VectorSin(A));
+VVM_DEFINE_MATHCHAMP_1F(cos,   UE::MathChamp::BatchCos(Out, In, Num),         UE::MathChamp::VectorCos(A));
+VVM_DEFINE_MATHCHAMP_1F(tan,   UE::MathChamp::BatchTan(Out, In, Num),         UE::MathChamp::VectorTan(A));
+VVM_DEFINE_MATHCHAMP_1F(acos,  UE::MathChamp::BatchAcosClamped(Out, In, Num), UE::MathChamp::VectorACos(VectorClamp(A, VVM_m128Const(NegativeOne), VVM_m128Const(One))));
+VVM_DEFINE_MATHCHAMP_1F(asin,  UE::MathChamp::BatchAsinClamped(Out, In, Num), UE::MathChamp::VectorASin(VectorClamp(A, VVM_m128Const(NegativeOne), VVM_m128Const(One))));
+VVM_DEFINE_MATHCHAMP_1F(atan,  UE::MathChamp::BatchAtan(Out, In, Num),        UE::MathChamp::VectorATan(A));
+VVM_DEFINE_MATHCHAMP_2F(atan2, UE::MathChamp::BatchAtan2Broadcast(Out, A, bAConst, B, bBConst, Num), UE::MathChamp::VectorATan2(A, B));
+VVM_DEFINE_MATHCHAMP_1F(ceil,  UE::MathChamp::BatchCeil(Out, In, Num),        UE::MathChamp::VectorCeil(A));
+VVM_DEFINE_MATHCHAMP_1F(floor, UE::MathChamp::BatchFloor(Out, In, Num),       UE::MathChamp::VectorFloor(A));
+VVM_DEFINE_MATHCHAMP_2F(fmod,  UE::MathChamp::BatchModSafeDivisor(Out, A, bAConst, B, bBConst, UE_SMALL_NUMBER, Num), UE::MathChamp::VectorMod(A, B));
 VM_FORCEINLINE VectorRegister4f VVM_Exec1f_frac                            (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorFractional(a); }
 VM_FORCEINLINE VectorRegister4f VVM_Exec1f_trunc                           (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorTruncate(a); }
 VM_FORCEINLINE VectorRegister4f VVM_Exec3f_clamp                           (FVectorVMBatchState *BatchState, VectorRegister4f a, VectorRegister4f b, VectorRegister4f c)                                        { return VectorClamp(a, b, c); }
 VM_FORCEINLINE VectorRegister4f VVM_Exec2f_min                             (FVectorVMBatchState *BatchState, VectorRegister4f a, VectorRegister4f b)                                                            { return VectorMin(a, b); }
 VM_FORCEINLINE VectorRegister4f VVM_Exec2f_max                             (FVectorVMBatchState *BatchState, VectorRegister4f a, VectorRegister4f b)                                                            { return VectorMax(a, b); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec2f_pow                             (FVectorVMBatchState *BatchState, VectorRegister4f a, VectorRegister4f b)                                                            { return VectorSelect(VectorCompareGT(a, VVM_m128Const(Epsilon)), VectorPow(a, b), VectorZeroFloat()); }
-VM_FORCEINLINE VectorRegister4f VVM_Exec1f_round                           (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorRound(a); }
+VVM_DEFINE_MATHCHAMP_2F(pow,   UE::MathChamp::BatchPowSafePositive(Out, A, bAConst, B, bBConst, 1.e-8f, Num), VectorSelect(VectorCompareGT(A, VVM_m128Const(Epsilon)), UE::MathChamp::VectorPow(A, B), VectorZeroFloat()));
+VVM_DEFINE_MATHCHAMP_1F(round, UE::MathChamp::BatchRound(Out, In, Num),       UE::MathChamp::VectorRound(A));
+
+#undef VVM_DEFINE_MATHCHAMP_1F
+#undef VVM_DEFINE_MATHCHAMP_2F
 VM_FORCEINLINE VectorRegister4f VVM_Exec1f_sign                            (FVectorVMBatchState *BatchState, VectorRegister4f a)                                                                                { return VectorSign(a); }
 VM_FORCEINLINE VectorRegister4f VVM_Exec2f_step                            (FVectorVMBatchState *BatchState, VectorRegister4f a, VectorRegister4f b)                                                            { return VectorStep(VectorSubtract(b, a)); }
 VM_FORCEINLINE const uint8 *    VVM_Exec1null_random                       (VVM_NULL_FN_ARGS)                                                                                                                   { return VVM_random(CT_MultipleLoops, InsPtr, BatchState, ExecCtx, NumLoops); }

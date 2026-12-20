@@ -2,6 +2,7 @@
 // Use of this file is governed by the Unreal Engine End User License Agreement in LICENSE.txt (https://www.unrealengine.com/eula), unless a custom license from Epic governs your use.
 
 #include "NNEDenoiserAutoExposure.h"
+#include "Math/UnrealMathChamp.h"
 #include "NNEDenoiserLog.h"
 #include "NNEDenoiserShadersAutoExposureCS.h"
 #include "NNEDenoiserUtils.h"
@@ -67,19 +68,32 @@ void FAutoExposure::Run(TConstArrayView<FLinearColor> InputData, FIntPoint Size,
 		}
 	}
 
-	float Sum = 0.0;
-	int32 Count = 0;
+	TArray<float> ValidLog2Bins;
+	ValidLog2Bins.Reserve(NumBins);
 	for (int32 i = 0; i < NumBins; i++)
 	{
 		const float Lum = Bins[i];
 		if (Lum > FAutoExposureReduceConstants::EPS)
 		{
-			Sum += FMath::Log2(Lum);
-			Count++;
+			ValidLog2Bins.Add(Lum);
 		}
 	}
 
-	OutputValue = Count > 0 ? FAutoExposureReduceConstants::KEY / FMath::Exp2(Sum / (float)Count) : 1.0f;
+	const int32 Count = ValidLog2Bins.Num();
+	if (Count > 0)
+	{
+		UE::MathChamp::BatchLog2(ValidLog2Bins.GetData(), ValidLog2Bins.GetData(), static_cast<SIZE_T>(Count));
+		float Sum = 0.0f;
+		for (int32 i = 0; i < Count; i++)
+		{
+			Sum += ValidLog2Bins[i];
+		}
+		OutputValue = FAutoExposureReduceConstants::KEY / UE::MathChamp::ScalarExp2(Sum / static_cast<float>(Count));
+	}
+	else
+	{
+		OutputValue = 1.0f;
+	}
 }
 
 void FAutoExposure::EnqueueRDG(FRDGBuilder& GraphBuilder, FRDGTextureRef InputTexture, FRDGBufferRef OutputBuffer) const

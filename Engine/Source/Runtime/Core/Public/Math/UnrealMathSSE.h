@@ -53,8 +53,23 @@ struct VectorRegisterConstInit {};
 #endif
 
 // If AVX is enabled, need additional defines.
-#if UE_PLATFORM_MATH_USE_AVX || UE_PLATFORM_MATH_USE_SVML
+#if UE_PLATFORM_MATH_USE_AVX || UE_PLATFORM_MATH_USE_SVML || defined(__AVX2__)
 #include <immintrin.h>
+#endif
+
+#if (defined(__x86_64__) || defined(_M_X64)) && !PLATFORM_WASM && defined(__AVX2__) && (defined(__FMA__) || defined(_MSC_VER))
+	#define UE_SSE_INLINE_MATHCHAMP 1
+	#if defined(__AVX512F__) && defined(__AVX512BW__) && defined(__AVX512VL__) && defined(__AVX512DQ__) && !defined(MATHLIB_AVX512)
+		#define MATHLIB_AVX512
+		#define UE_SSE_DEFINED_MATHLIB_AVX512_TEMP 1
+	#endif
+	#include "mathchamp/mathlib.h"
+	#if defined(UE_SSE_DEFINED_MATHLIB_AVX512_TEMP)
+		#undef MATHLIB_AVX512
+		#undef UE_SSE_DEFINED_MATHLIB_AVX512_TEMP
+	#endif
+#else
+	#define UE_SSE_INLINE_MATHCHAMP 0
 #endif
 
 #define UE_SSE_FLOAT_ALIGNMENT	16
@@ -99,17 +114,46 @@ typedef struct
 
 namespace SSE
 {
-	//wrapper for sse_mathfun.h and sse_mathfun_extension.h
+	// MathChamp-backed SIMD float4 transcendentals (with sse_mathfun / scalar fallback on pre-AVX2 CPUs)
 	CORE_API VectorRegister4Float sin_ps    (VectorRegister4Float x);
 	CORE_API VectorRegister4Float cos_ps    (VectorRegister4Float x);
 	CORE_API void                 sincos_ps (VectorRegister4Float x, VectorRegister4Float* s, VectorRegister4Float* c);
 	CORE_API VectorRegister4Float log_ps    (VectorRegister4Float x);
+	CORE_API VectorRegister4Float log2_ps   (VectorRegister4Float x);
 	CORE_API VectorRegister4Float exp_ps    (VectorRegister4Float x);
+	CORE_API VectorRegister4Float exp2_ps   (VectorRegister4Float x);
 	CORE_API VectorRegister4Float tan_ps    (VectorRegister4Float x);
 	CORE_API VectorRegister4Float cot_ps    (VectorRegister4Float x);
+	CORE_API VectorRegister4Float asin_ps   (VectorRegister4Float x);
+	CORE_API VectorRegister4Float acos_ps   (VectorRegister4Float x);
 	CORE_API VectorRegister4Float atan_ps   (VectorRegister4Float x);
 	CORE_API VectorRegister4Float atan2_ps  (VectorRegister4Float y, VectorRegister4Float x);
+	CORE_API VectorRegister4Float pow_ps    (VectorRegister4Float base, VectorRegister4Float exp);
+	CORE_API VectorRegister4Float fmod_ps   (VectorRegister4Float x, VectorRegister4Float y);
 };
+
+#if UE_SSE_INLINE_MATHCHAMP
+namespace UE::Math::MathChampSSEPrivate
+{
+	FORCEINLINE mathlib::Vec<float> ToVec(VectorRegister4Float V)
+	{
+	#if defined(__AVX512F__) && defined(__AVX512BW__) && defined(__AVX512VL__) && defined(__AVX512DQ__)
+		return mathlib::Vec<float>(_mm512_broadcast_f32x4(V));
+	#else
+		return mathlib::Vec<float>(_mm256_set_m128(V, V));
+	#endif
+	}
+
+	FORCEINLINE VectorRegister4Float FromVec(const mathlib::Vec<float>& V)
+	{
+	#if defined(__AVX512F__) && defined(__AVX512BW__) && defined(__AVX512VL__) && defined(__AVX512DQ__)
+		return _mm512_castps512_ps128(static_cast<__m512>(V));
+	#else
+		return _mm256_castps256_ps128(static_cast<__m256>(V));
+	#endif
+	}
+}
+#endif
 
 // 4 doubles
 struct alignas(UE_SSE_DOUBLE_ALIGNMENT) VectorRegister4Double
@@ -1947,19 +1991,12 @@ FORCEINLINE VectorRegister4Double VectorCross(VectorRegister4Double Vec1, Vector
  */
 FORCEINLINE VectorRegister4Float VectorPow(VectorRegister4Float Base, VectorRegister4Float Exponent)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_pow_ps(Base, Exponent);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(
+		UE::Math::MathChampSSEPrivate::ToVec(Base).pow(UE::Math::MathChampSSEPrivate::ToVec(Exponent)));
 #else
-	// using SseMath library
-	return SSE::exp_ps(_mm_mul_ps(SSE::log_ps(Base), Exponent));
+	return SSE::pow_ps(Base, Exponent);
 #endif
-/*
-	// old version, keeping for reference in case something breaks and we need to debug it.
-	union { VectorRegister4Float v; float f[4]; } B, E;
-	B.v = Base;
-	E.v = Exponent;
-	return _mm_setr_ps( powf(B.f[0], E.f[0]), powf(B.f[1], E.f[1]), powf(B.f[2], E.f[2]), powf(B.f[3], E.f[3]) );
-*/
 }
 
 FORCEINLINE VectorRegister4Double VectorPow(VectorRegister4Double Base, VectorRegister4Double Exponent)
@@ -2750,15 +2787,11 @@ FORCEINLINE VectorRegister4Float VectorMod(VectorRegister4Float X, VectorRegiste
 	// Check against invalid divisor
 	VectorRegister4Float InvalidDivisorMask = VectorCompareLE(VectorAbs(Y), GlobalVectorConstants::SmallNumber);
 
-#if UE_PLATFORM_MATH_USE_SVML
-	VectorRegister4Float Result = _mm_fmod_ps(X, Y);
+#if UE_SSE_INLINE_MATHCHAMP
+	VectorRegister4Float Result = UE::Math::MathChampSSEPrivate::FromVec(
+		UE::Math::MathChampSSEPrivate::ToVec(X).fmod(UE::Math::MathChampSSEPrivate::ToVec(Y)));
 #else
-	AlignedFloat4 XFloats(X), YFloats(Y);
-	XFloats[0] = fmodf(XFloats[0], YFloats[0]);
-	XFloats[1] = fmodf(XFloats[1], YFloats[1]);
-	XFloats[2] = fmodf(XFloats[2], YFloats[2]);
-	XFloats[3] = fmodf(XFloats[3], YFloats[3]);
-	VectorRegister4Float Result = XFloats.ToVectorRegister();
+	VectorRegister4Float Result = SSE::fmod_ps(X, Y);
 #endif
 
 	// Return 0 where divisor Y was too small	
@@ -2815,8 +2848,8 @@ FORCEINLINE VectorRegister4Double VectorStep(VectorRegister4Double X)
 
 FORCEINLINE VectorRegister4Float VectorExp(VectorRegister4Float X)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_exp_ps(X);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).exp());
 #else
 	return SSE::exp_ps(X);
 #endif
@@ -2840,15 +2873,10 @@ FORCEINLINE VectorRegister4Double VectorExp(VectorRegister4Double X)
 
 FORCEINLINE VectorRegister4Float VectorExp2(VectorRegister4Float X)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_exp2_ps(X);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).exp2());
 #else
-	AlignedFloat4 Floats(X);
-	Floats[0] = FMath::Exp2(Floats[0]);
-	Floats[1] = FMath::Exp2(Floats[1]);
-	Floats[2] = FMath::Exp2(Floats[2]);
-	Floats[3] = FMath::Exp2(Floats[3]);
-	return Floats.ToVectorRegister();
+	return SSE::exp2_ps(X);
 #endif
 }
 
@@ -2870,8 +2898,8 @@ FORCEINLINE VectorRegister4Double VectorExp2(VectorRegister4Double X)
 
 FORCEINLINE VectorRegister4Float VectorLog(VectorRegister4Float X)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_log_ps(X);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).log());
 #else
 	return SSE::log_ps(X);
 #endif
@@ -2895,15 +2923,10 @@ FORCEINLINE VectorRegister4Double VectorLog(VectorRegister4Double X)
 
 FORCEINLINE VectorRegister4Float VectorLog2(VectorRegister4Float X)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_log2_ps(X);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).log2());
 #else
-	AlignedFloat4 Floats(X);
-	Floats[0] = FMath::Log2(Floats[0]);
-	Floats[1] = FMath::Log2(Floats[1]);
-	Floats[2] = FMath::Log2(Floats[2]);
-	Floats[3] = FMath::Log2(Floats[3]);
-	return Floats.ToVectorRegister();
+	return SSE::log2_ps(X);
 #endif
 }
 
@@ -2941,8 +2964,8 @@ namespace VectorSinConstantsSSE
 
 FORCEINLINE VectorRegister4Float VectorSin(VectorRegister4Float V)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_sin_ps(V);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(V).sin());
 #else
 	return SSE::sin_ps(V);
 #endif
@@ -2966,8 +2989,8 @@ FORCEINLINE VectorRegister4Double VectorSin(VectorRegister4Double V)
 
 FORCEINLINE VectorRegister4Float VectorCos(VectorRegister4Float V)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_cos_ps(V);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(V).cos());
 #else
 	return SSE::cos_ps(V);
 #endif
@@ -2998,57 +3021,12 @@ FORCEINLINE VectorRegister4Double VectorCos(VectorRegister4Double V)
 */
 FORCEINLINE void VectorSinCos(VectorRegister4Float* RESTRICT VSinAngles, VectorRegister4Float* RESTRICT VCosAngles, const VectorRegister4Float* RESTRICT VAngles)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	*VSinAngles = _mm_sincos_ps(VCosAngles, *VAngles);
+#if UE_SSE_INLINE_MATHCHAMP
+	const mathlib::Vec<float> AnglesVec = UE::Math::MathChampSSEPrivate::ToVec(*VAngles);
+	*VSinAngles = UE::Math::MathChampSSEPrivate::FromVec(AnglesVec.sin());
+	*VCosAngles = UE::Math::MathChampSSEPrivate::FromVec(AnglesVec.cos());
 #else
-	// Map to [-pi, pi]
-	// X = A - 2pi * round(A/2pi)
-	// Note the round(), not truncate(). In this case round() can round halfway cases using round-to-nearest-even OR round-to-nearest.
-
-	// Quotient = round(A/2pi)
-	VectorRegister4Float Quotient = VectorMultiply(*VAngles, GlobalVectorConstants::OneOverTwoPi);
-	Quotient = _mm_cvtepi32_ps(_mm_cvtps_epi32(Quotient)); // round to nearest even is the default rounding mode but that's fine here.
-	// X = A - 2pi * Quotient
-	VectorRegister4Float X = VectorNegateMultiplyAdd(GlobalVectorConstants::TwoPi, Quotient, *VAngles);
-
-	// Map in [-pi/2,pi/2]
-	VectorRegister4Float sign = VectorBitwiseAnd(X, GlobalVectorConstants::SignBit());
-	VectorRegister4Float c = VectorBitwiseOr(GlobalVectorConstants::Pi, sign);  // pi when x >= 0, -pi when x < 0
-	VectorRegister4Float absx = VectorAbs(X);
-	VectorRegister4Float rflx = VectorSubtract(c, X);
-	VectorRegister4Float comp = VectorCompareGT(absx, GlobalVectorConstants::PiByTwo);
-	X = VectorSelect(comp, rflx, X);
-	sign = VectorSelect(comp, GlobalVectorConstants::FloatMinusOne, GlobalVectorConstants::FloatOne);
-
-	const VectorRegister4Float XSquared = VectorMultiply(X, X);
-
-	// 11-degree minimax approximation
-	//*ScalarSin = (((((-2.3889859e-08f * y2 + 2.7525562e-06f) * y2 - 0.00019840874f) * y2 + 0.0083333310f) * y2 - 0.16666667f) * y2 + 1.0f) * y;
-	const VectorRegister4Float SinCoeff0 = MakeVectorRegisterFloat(1.0f, -0.16666667f, 0.0083333310f, -0.00019840874f);
-	const VectorRegister4Float SinCoeff1 = MakeVectorRegisterFloat(2.7525562e-06f, -2.3889859e-08f, /*unused*/ 0.f, /*unused*/ 0.f);
-
-	VectorRegister4Float S;
-	S = VectorReplicate(SinCoeff1, 1);
-	S = VectorMultiplyAdd(XSquared, S, VectorReplicate(SinCoeff1, 0));
-	S = VectorMultiplyAdd(XSquared, S, VectorReplicate(SinCoeff0, 3));
-	S = VectorMultiplyAdd(XSquared, S, VectorReplicate(SinCoeff0, 2));
-	S = VectorMultiplyAdd(XSquared, S, VectorReplicate(SinCoeff0, 1));
-	S = VectorMultiplyAdd(XSquared, S, VectorReplicate(SinCoeff0, 0));
-	*VSinAngles = VectorMultiply(S, X);
-
-	// 10-degree minimax approximation
-	//*ScalarCos = sign * (((((-2.6051615e-07f * y2 + 2.4760495e-05f) * y2 - 0.0013888378f) * y2 + 0.041666638f) * y2 - 0.5f) * y2 + 1.0f);
-	const VectorRegister4Float CosCoeff0 = MakeVectorRegisterFloat(1.0f, -0.5f, 0.041666638f, -0.0013888378f);
-	const VectorRegister4Float CosCoeff1 = MakeVectorRegisterFloat(2.4760495e-05f, -2.6051615e-07f, /*unused*/ 0.f, /*unused*/ 0.f);
-
-	VectorRegister4Float C;
-	C = VectorReplicate(CosCoeff1, 1);
-	C = VectorMultiplyAdd(XSquared, C, VectorReplicate(CosCoeff1, 0));
-	C = VectorMultiplyAdd(XSquared, C, VectorReplicate(CosCoeff0, 3));
-	C = VectorMultiplyAdd(XSquared, C, VectorReplicate(CosCoeff0, 2));
-	C = VectorMultiplyAdd(XSquared, C, VectorReplicate(CosCoeff0, 1));
-	C = VectorMultiplyAdd(XSquared, C, VectorReplicate(CosCoeff0, 0));
-	*VCosAngles = VectorMultiply(C, sign);
+	SSE::sincos_ps(*VAngles, VSinAngles, VCosAngles);
 #endif
 }
 
@@ -3068,16 +3046,10 @@ FORCEINLINE void VectorSinCos(VectorRegister4Double* RESTRICT VSinAngles, Vector
 
 FORCEINLINE VectorRegister4Float VectorTan(VectorRegister4Float X)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_tan_ps(X);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).tan());
 #else
-	//return SSE::tan_ps(X);
-	AlignedFloat4 Floats(X);
-	Floats[0] = FMath::Tan(Floats[0]);
-	Floats[1] = FMath::Tan(Floats[1]);
-	Floats[2] = FMath::Tan(Floats[2]);
-	Floats[3] = FMath::Tan(Floats[3]);
-	return Floats.ToVectorRegister();
+	return SSE::tan_ps(X);
 #endif
 }
 
@@ -3099,15 +3071,10 @@ FORCEINLINE VectorRegister4Double VectorTan(VectorRegister4Double X)
 
 FORCEINLINE VectorRegister4Float VectorASin(VectorRegister4Float X)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_asin_ps(X);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).asin());
 #else
-	AlignedFloat4 Floats(X);
-	Floats[0] = FMath::Asin(Floats[0]);
-	Floats[1] = FMath::Asin(Floats[1]);
-	Floats[2] = FMath::Asin(Floats[2]);
-	Floats[3] = FMath::Asin(Floats[3]);
-	return Floats.ToVectorRegister();
+	return SSE::asin_ps(X);
 #endif
 }
 
@@ -3129,15 +3096,10 @@ FORCEINLINE VectorRegister4Double VectorASin(VectorRegister4Double X)
 
 FORCEINLINE VectorRegister4Float VectorACos(VectorRegister4Float X)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_acos_ps(X);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).acos());
 #else
-	AlignedFloat4 Floats(X);
-	Floats[0] = FMath::Acos(Floats[0]);
-	Floats[1] = FMath::Acos(Floats[1]);
-	Floats[2] = FMath::Acos(Floats[2]);
-	Floats[3] = FMath::Acos(Floats[3]);
-	return Floats.ToVectorRegister();
+	return SSE::acos_ps(X);
 #endif
 }
 
@@ -3159,16 +3121,10 @@ FORCEINLINE VectorRegister4Double VectorACos(VectorRegister4Double X)
 
 FORCEINLINE VectorRegister4Float VectorATan(VectorRegister4Float X)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_atan_ps(X);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(UE::Math::MathChampSSEPrivate::ToVec(X).atan());
 #else
-	//return SSE::atan_ps(X);
-	AlignedFloat4 Floats(X);
-	Floats[0] = FMath::Atan(Floats[0]);
-	Floats[1] = FMath::Atan(Floats[1]);
-	Floats[2] = FMath::Atan(Floats[2]);
-	Floats[3] = FMath::Atan(Floats[3]);
-	return Floats.ToVectorRegister();
+	return SSE::atan_ps(X);
 #endif
 }
 
@@ -3190,17 +3146,11 @@ FORCEINLINE VectorRegister4Double VectorATan(VectorRegister4Double X)
 
 FORCEINLINE VectorRegister4Float VectorATan2(VectorRegister4Float Y, VectorRegister4Float X)
 {
-#if UE_PLATFORM_MATH_USE_SVML
-	return _mm_atan2_ps(Y, X);
+#if UE_SSE_INLINE_MATHCHAMP
+	return UE::Math::MathChampSSEPrivate::FromVec(
+		UE::Math::MathChampSSEPrivate::ToVec(Y).atan2(UE::Math::MathChampSSEPrivate::ToVec(X)));
 #else
-	//return SSE::atan2_ps(Y, X);
-	AlignedFloat4 FloatsY(Y);
-	AlignedFloat4 FloatsX(X);
-	FloatsY[0] = FMath::Atan2(FloatsY[0], FloatsX[0]);
-	FloatsY[1] = FMath::Atan2(FloatsY[1], FloatsX[1]);
-	FloatsY[2] = FMath::Atan2(FloatsY[2], FloatsX[2]);
-	FloatsY[3] = FMath::Atan2(FloatsY[3], FloatsX[3]);
-	return FloatsY.ToVectorRegister();
+	return SSE::atan2_ps(Y, X);
 #endif
 }
 

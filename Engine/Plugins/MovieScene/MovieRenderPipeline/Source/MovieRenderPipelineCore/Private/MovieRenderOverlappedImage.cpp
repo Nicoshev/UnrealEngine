@@ -3,6 +3,7 @@
 
 #include "MovieRenderOverlappedImage.h"
 
+#include "Math/UnrealMathChamp.h"
 #include "Math/Vector.h"
 #include "Math/VectorRegister.h"
 
@@ -695,43 +696,13 @@ void FImageOverlappedAccumulator::AccumulatePixelData(const FImagePixelData& InP
 		if (AccumulationGamma != 1.0f)
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(MoviePipeline::ApplyAccumulationGamma);
-			// Unfortunately, we don't have an SSE optimized pow function. This function is quite slow (about 30-40ms).
-			float Gamma = AccumulationGamma;
+			const float Gamma = AccumulationGamma;
+			const SIZE_T DstSize = static_cast<SIZE_T>(static_cast<int64>(RawSize.X) * RawSize.Y);
 
 			for (int32 ChanIter = 0; ChanIter < NumChannels; ChanIter++)
 			{
 				float* DstData = UnpackedDataStorage[ChanIter].GetData();
-
-				int32 DstSize = (int64)RawSize.X * RawSize.Y;
-
-				static bool EnableVectorizedPow = true;
-				if (EnableVectorizedPow)
-				{
-					int32 VectorGroups = DstSize / 4;
-					int32 VectorExtra = DstSize - 4 * VectorGroups;
-					
-					VectorRegister PowExponent = VectorSetFloat1(Gamma);
-
-					for (int32 Iter = 0; Iter < VectorGroups; Iter++)
-					{
-						VectorRegister Value = VectorLoad(&DstData[4*Iter]);
-						Value = VectorPow(Value, PowExponent);
-						VectorStore(Value, &DstData[4*Iter]);
-					}
-
-					for (int32 Iter = 0; Iter < VectorExtra; Iter++)
-					{
-						int32 Index = 4 * VectorGroups + Iter;
-						DstData[Index] = FMath::Pow(DstData[Index], Gamma);
-					}
-				}
-				else
-				{
-					for (int32 Iter = 0; Iter < DstSize; Iter++)
-					{
-						DstData[Iter] = FMath::Pow(DstData[Iter], Gamma);
-					}
-				}
+				UE::MathChamp::BatchPowScalar(DstData, DstData, Gamma, DstSize);
 			}
 		} 
 

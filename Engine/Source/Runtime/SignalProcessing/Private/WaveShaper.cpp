@@ -3,6 +3,7 @@
 
 #include "DSP/WaveShaper.h"
 #include "DSP/Dsp.h"
+#include "Math/UnrealMathChamp.h"
 
 namespace Audio
 {
@@ -11,8 +12,8 @@ namespace Audio
 		, OutputGain(1.0f)
 		, Bias(0.f)
 		, Type(EWaveShaperType::ATan)
-		, OneOverAtanAmount(1.f / (FMath::Atan(Amount)))
-		, OneOverTanhAmount(1.f / Audio::FastTanh(Amount))
+		, OneOverAtanAmount(1.f / UE::MathChamp::ScalarAtan(Amount))
+		, OneOverTanhAmount(1.f / UE::MathChamp::ScalarTanh(Amount))
 	{
 	}
 
@@ -27,8 +28,8 @@ namespace Audio
 	void FWaveShaper::SetAmount(const float InAmount)
 	{		
 		Amount = FMath::Max(InAmount, 1.f);
-		OneOverAtanAmount = 1.f / FMath::Atan(Amount);
-		OneOverTanhAmount = 1.f / Audio::FastTanh(Amount);
+		OneOverAtanAmount = 1.f / UE::MathChamp::ScalarAtan(Amount);
+		OneOverTanhAmount = 1.f / UE::MathChamp::ScalarTanh(Amount);
 	}
 
 	void FWaveShaper::SetBias(const float InBias)
@@ -53,7 +54,7 @@ namespace Audio
 
 	void FWaveShaper::ProcessAudio(const float InSample, float& OutSample)
 	{
-		OutSample = OutputGain * FMath::Atan((InSample + Bias) * Amount) * OneOverAtanAmount;
+		OutSample = OutputGain * UE::MathChamp::ScalarAtan((InSample + Bias) * Amount) * OneOverAtanAmount;
 	}
 
 	void FWaveShaper::ProcessAudioBuffer(const float* InBuffer, float* OutBuffer, int32 NumFrames)
@@ -89,9 +90,9 @@ namespace Audio
 
 	void FWaveShaper::ProcessATan(const float* InBuffer, float* OutBuffer, int32 NumSamples)
 	{
-		for (int32 Sample = 0; Sample < NumSamples; Sample++)
+		if (NumSamples > 0)
 		{
-			OutBuffer[Sample] = OutputGain * FMath::Atan((InBuffer[Sample] + Bias) * Amount) * OneOverAtanAmount;
+			UE::MathChamp::BatchAffineAtan(OutBuffer, InBuffer, Bias, Amount, OutputGain * OneOverAtanAmount, static_cast<SIZE_T>(NumSamples));
 		}
 	}
 
@@ -120,30 +121,17 @@ namespace Audio
 
 	void FWaveShaper::ProcessSin(const float* InBuffer, float* OutBuffer, int32 NumSamples)
 	{
-		float InSampleCopy = 0.f;
-
-		for (int32 Sample = 0; Sample < NumSamples; Sample++)
+		if (NumSamples > 0)
 		{
-			InSampleCopy = (InBuffer[Sample] + Bias) * Amount;
-
-			if (FMath::Abs(InSampleCopy) > HALF_PI)
-			{
-				OutBuffer[Sample] = FMath::Sign(InSampleCopy);
-			}
-			else
-			{
-				OutBuffer[Sample] = Audio::FastSin3(InSampleCopy);
-			}
-
-			OutBuffer[Sample] *= OutputGain;
+			UE::MathChamp::BatchAffineSin(OutBuffer, InBuffer, Bias, Amount, HALF_PI, OutputGain, static_cast<SIZE_T>(NumSamples));
 		}
 	}
 
 	void FWaveShaper::ProcessTanh(const float* InBuffer, float* OutBuffer, int32 NumSamples)
 	{
-		for (int32 Sample = 0; Sample < NumSamples; Sample++)
+		if (NumSamples > 0)
 		{
-			OutBuffer[Sample] = OutputGain * Audio::FastTanh((InBuffer[Sample] + Bias) * Amount) * OneOverTanhAmount;
+			UE::MathChamp::BatchAffineTanh(OutBuffer, InBuffer, Bias, Amount, OutputGain * OneOverTanhAmount, static_cast<SIZE_T>(NumSamples));
 		}
 	}
 }

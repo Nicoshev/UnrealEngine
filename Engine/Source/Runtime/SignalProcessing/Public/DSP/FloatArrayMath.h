@@ -313,6 +313,27 @@ namespace Audio
 	/** Perform complex conjugate as well as scale. */
 	SIGNALPROCESSING_API void ArrayScaledComplexConjugate(const float* RESTRICT InValues, const int32 Num, float* RESTRICT OutValues, const float Scale);
 
+	/** Vectorized deterministic element-wise transcendental and special math operations (backed by UE::MathChamp). */
+	SIGNALPROCESSING_API void ArraySin(TArrayView<const float> InValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArraySinInPlace(TArrayView<float> InOutValues);
+	SIGNALPROCESSING_API void ArrayCos(TArrayView<const float> InValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayCosInPlace(TArrayView<float> InOutValues);
+	SIGNALPROCESSING_API void ArrayTan(TArrayView<const float> InValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayAtan(TArrayView<const float> InValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayAtanInPlace(TArrayView<float> InOutValues);
+	SIGNALPROCESSING_API void ArrayTanh(TArrayView<const float> InValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayTanhInPlace(TArrayView<float> InOutValues);
+	SIGNALPROCESSING_API void ArrayExp(TArrayView<const float> InValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayExpInPlace(TArrayView<float> InOutValues);
+	SIGNALPROCESSING_API void ArrayExp2(TArrayView<const float> InValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayLog(TArrayView<const float> InValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayLog2(TArrayView<const float> InValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayLog10(TArrayView<const float> InValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayPow(TArrayView<const float> InBaseValues, TArrayView<const float> InExponentValues, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayPow(TArrayView<const float> InBaseValues, float InExponent, TArrayView<float> OutValues);
+	SIGNALPROCESSING_API void ArrayPowInPlace(TArrayView<float> InOutBaseValues, float InExponent);
+	SIGNALPROCESSING_API void ArrayI0(TArrayView<const float> InValues, TArrayView<float> OutValues);
+
 	/** FContiguousSparse2DKernelTransform
 	 *
 	 *  FContiguousSparse2DKernelTransform applies a matrix transformation to an input array. 

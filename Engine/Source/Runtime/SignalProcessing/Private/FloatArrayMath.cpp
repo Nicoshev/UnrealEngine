@@ -7,6 +7,7 @@
 #include "ProfilingDebugging/CsvProfiler.h"
 #include "DSP/Dsp.h"
 #include "DSP/InterpolatedOnePole.h"
+#include "Math/UnrealMathChamp.h"
 
 #if INTEL_ISPC && !UE_BUILD_SHIPPING
 #include "HAL/IConsoleManager.h"
@@ -1649,6 +1650,10 @@ namespace Audio
 		CSV_SCOPED_TIMING_STAT(Audio_Dsp, ArrayMagnitudeToDecibelInPlace);
 
 		const int32 Num = InValues.Num();
+		if (Num <= 0)
+		{
+			return;
+		}
 		float* InValuesData = InValues.GetData();
 
 		if (bAudio_FloatArrayMath_ISPC_Enabled)
@@ -1659,37 +1664,8 @@ namespace Audio
 		}
 		else
 		{
-			const int32 NumToSimd = Num & MathIntrinsics::SimdMask;
-			const int32 NumNotToSimd = Num & MathIntrinsics::NotSimdMask;
-
-			const float Scale = 20.f / MathIntrinsics::Loge10;
-			const float Minimum = FMath::Exp(InMinimumDb * MathIntrinsics::Loge10 / 20.f);
-
-			const VectorRegister4Float VectorScale = VectorSetFloat1(Scale);
-			const VectorRegister4Float VectorMinimum = VectorSetFloat1(Minimum);
-
-			if (NumToSimd)
-			{
-				for (int32 i = 0; i < NumToSimd; i += AUDIO_NUM_FLOATS_PER_VECTOR_REGISTER)
-				{
-					VectorRegister4Float VectorData = VectorLoad(&InValuesData[i]);
-
-					VectorData = VectorMax(VectorData, VectorMinimum);
-					VectorData = VectorLog(VectorData);
-					VectorData = VectorMultiply(VectorData, VectorScale);
-
-					VectorStore(VectorData, &InValuesData[i]);
-				}
-			}
-
-			if (NumNotToSimd)
-			{
-				for (int32 i = NumToSimd; i < Num; i++)
-				{
-					InValuesData[i] = FMath::Max(InValuesData[i], Minimum);
-					InValuesData[i] = 20.f * FMath::Loge(InValuesData[i]) / MathIntrinsics::Loge10;
-				}
-			}
+			const float Minimum = UE::MathChamp::ScalarPow(10.0f, InMinimumDb * 0.05f);
+			UE::MathChamp::BatchClampedLog10ScaleInPlace(InValuesData, Minimum, 20.0f, static_cast<SIZE_T>(Num));
 		}
 	}
 
@@ -1698,6 +1674,10 @@ namespace Audio
 		CSV_SCOPED_TIMING_STAT(Audio_Dsp, ArrayPowerToDecibelInPlace);
 
 		const int32 Num = InValues.Num();
+		if (Num <= 0)
+		{
+			return;
+		}
 		float* InValuesData = InValues.GetData();
 
 		if (bAudio_FloatArrayMath_ISPC_Enabled)
@@ -1708,37 +1688,8 @@ namespace Audio
 		}
 		else
 		{
-			const int32 NumToSimd = Num & MathIntrinsics::SimdMask;
-			const int32 NumNotToSimd = Num & MathIntrinsics::NotSimdMask;
-
-			const float Scale = 10.f / MathIntrinsics::Loge10;
-			const float Minimum = FMath::Exp(InMinimumDb * MathIntrinsics::Loge10 / 10.f);
-
-			const VectorRegister4Float VectorMinimum = VectorSetFloat1(Minimum);
-			const VectorRegister4Float VectorScale = VectorSetFloat1(Scale);
-
-			if (NumToSimd)
-			{
-				for (int32 i = 0; i < NumToSimd; i += AUDIO_NUM_FLOATS_PER_VECTOR_REGISTER)
-				{
-					VectorRegister4Float VectorData = VectorLoad(&InValuesData[i]);
-
-					VectorData = VectorMax(VectorData, VectorMinimum);
-					VectorData = VectorLog(VectorData);
-					VectorData = VectorMultiply(VectorData, VectorScale);
-
-					VectorStore(VectorData, &InValuesData[i]);
-				}
-			}
-
-			if (NumNotToSimd)
-			{
-				for (int32 i = NumToSimd; i < Num; i++)
-				{
-					InValuesData[i] = FMath::Max(InValuesData[i], Minimum);
-					InValuesData[i] = 10.f * FMath::Loge(InValuesData[i]) / MathIntrinsics::Loge10;
-				}
-			}
+			const float Minimum = UE::MathChamp::ScalarPow(10.0f, InMinimumDb * 0.1f);
+			UE::MathChamp::BatchClampedLog10ScaleInPlace(InValuesData, Minimum, 10.0f, static_cast<SIZE_T>(Num));
 		}
 	}
 
@@ -3296,5 +3247,114 @@ namespace Audio
 				}
 			}
 		}
+	}
+
+	void ArraySin(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchSin(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
+	}
+
+	void ArraySinInPlace(TArrayView<float> InOutValues)
+	{
+		UE::MathChamp::BatchSin(InOutValues.GetData(), InOutValues.GetData(), static_cast<SIZE_T>(InOutValues.Num()));
+	}
+
+	void ArrayCos(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchCos(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
+	}
+
+	void ArrayCosInPlace(TArrayView<float> InOutValues)
+	{
+		UE::MathChamp::BatchCos(InOutValues.GetData(), InOutValues.GetData(), static_cast<SIZE_T>(InOutValues.Num()));
+	}
+
+	void ArrayTan(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchTan(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
+	}
+
+	void ArrayAtan(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchAtan(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
+	}
+
+	void ArrayAtanInPlace(TArrayView<float> InOutValues)
+	{
+		UE::MathChamp::BatchAtan(InOutValues.GetData(), InOutValues.GetData(), static_cast<SIZE_T>(InOutValues.Num()));
+	}
+
+	void ArrayTanh(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchTanh(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
+	}
+
+	void ArrayTanhInPlace(TArrayView<float> InOutValues)
+	{
+		UE::MathChamp::BatchTanh(InOutValues.GetData(), InOutValues.GetData(), static_cast<SIZE_T>(InOutValues.Num()));
+	}
+
+	void ArrayExp(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchExp(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
+	}
+
+	void ArrayExpInPlace(TArrayView<float> InOutValues)
+	{
+		UE::MathChamp::BatchExp(InOutValues.GetData(), InOutValues.GetData(), static_cast<SIZE_T>(InOutValues.Num()));
+	}
+
+	void ArrayExp2(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchExp2(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
+	}
+
+	void ArrayLog(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchLog(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
+	}
+
+	void ArrayLog2(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchLog2(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
+	}
+
+	void ArrayLog10(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchLog10(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
+	}
+
+	void ArrayPow(TArrayView<const float> InBaseValues, TArrayView<const float> InExponentValues, TArrayView<float> OutValues)
+	{
+		check(InBaseValues.Num() == InExponentValues.Num());
+		check(InBaseValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchPow(OutValues.GetData(), InBaseValues.GetData(), InExponentValues.GetData(), static_cast<SIZE_T>(InBaseValues.Num()));
+	}
+
+	void ArrayPow(TArrayView<const float> InBaseValues, float InExponent, TArrayView<float> OutValues)
+	{
+		check(InBaseValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchPowScalar(OutValues.GetData(), InBaseValues.GetData(), InExponent, static_cast<SIZE_T>(InBaseValues.Num()));
+	}
+
+	void ArrayPowInPlace(TArrayView<float> InOutBaseValues, float InExponent)
+	{
+		UE::MathChamp::BatchPowScalar(InOutBaseValues.GetData(), InOutBaseValues.GetData(), InExponent, static_cast<SIZE_T>(InOutBaseValues.Num()));
+	}
+
+	void ArrayI0(TArrayView<const float> InValues, TArrayView<float> OutValues)
+	{
+		check(InValues.Num() == OutValues.Num());
+		UE::MathChamp::BatchI0(OutValues.GetData(), InValues.GetData(), static_cast<SIZE_T>(InValues.Num()));
 	}
 }

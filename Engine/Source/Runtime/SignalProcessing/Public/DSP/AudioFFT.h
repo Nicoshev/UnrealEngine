@@ -33,6 +33,7 @@ namespace Audio
 	SIGNALPROCESSING_API void GenerateHammingWindow(float* WindowBuffer, int32 NumFrames, int32 NumChannels, bool bIsPeriodic);
 	SIGNALPROCESSING_API void GenerateHannWindow(float* WindowBuffer, int32 NumFrames, int32 NumChannels, bool bIsPeriodic);
 	SIGNALPROCESSING_API void GenerateBlackmanWindow(float* WindowBuffer, int32 NumFrames, int32 NumChannels, bool bIsPeriodic);
+	SIGNALPROCESSING_API void GenerateKaiserWindow(float* WindowBuffer, int32 NumFrames, int32 NumChannels, float Beta, bool bIsPeriodic);
 	SIGNALPROCESSING_API void GenerateWindow(float* InOutWindowBuffer, EWindowType InType, int32 InNumFrames, int32 InNumChannels, bool bIsPeriodic);
 
 	// Returns the hop size in samples necessary to maintain constant overlap add.

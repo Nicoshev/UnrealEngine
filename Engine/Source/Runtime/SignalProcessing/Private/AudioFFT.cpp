@@ -6,6 +6,7 @@
 #include "DSP/BufferVectorOperations.h"
 #include "DSP/FloatArrayMath.h"
 #include "HAL/IConsoleManager.h"
+#include "Math/UnrealMathChamp.h"
 
 #define IFFT_PRESERVE_COMPLEX_COMPONENT 0
 
@@ -19,6 +20,25 @@ TAutoConsoleVariable<int32> CVarFFTMethod(
 
 namespace Audio
 {
+	namespace WindowPrivate
+	{
+		inline void BroadcastMonoFramesToChannels(float* WindowBuffer, int32 NumFrames, int32 NumChannels)
+		{
+			if (NumChannels > 1)
+			{
+				// Expand backwards from the end so WindowBuffer[0..NumFrames-1] can serve as in-place scratch.
+				for (int32 FrameIndex = NumFrames - 1; FrameIndex >= 0; --FrameIndex)
+				{
+					const float Value = WindowBuffer[FrameIndex];
+					for (int32 ChannelIndex = 0; ChannelIndex < NumChannels; ++ChannelIndex)
+					{
+						WindowBuffer[FrameIndex * NumChannels + ChannelIndex] = Value;
+					}
+				}
+			}
+		}
+	}
+
 	void GenerateRectangularWindow(float* WindowBuffer, int32 NumFrames, int32 NumChannels)
 	{
 		int32 NumSamples = NumFrames * NumChannels;
@@ -31,69 +51,114 @@ namespace Audio
 
 	void GenerateHammingWindow(float* WindowBuffer, int32 NumFrames, int32 NumChannels, bool bIsPeriodic)
 	{
-		const int32 N = bIsPeriodic ? NumFrames : NumFrames - 1;
-		const float PhaseDelta = 2.0f * PI / N;
-		float Phase = 0.0f;
-
-		for (int32 FrameIndex = 0; FrameIndex < NumFrames; FrameIndex++)
+		if (NumFrames <= 0 || NumChannels <= 0)
 		{
-			const float Value = 0.54 -  (0.46f * FMath::Cos(Phase));
-			Phase += PhaseDelta;
-
-			for (int32 ChannelIndex = 0; ChannelIndex < NumChannels; ChannelIndex++)
-			{
-				WindowBuffer[FrameIndex * NumChannels + ChannelIndex] = Value;
-			}
+			return;
 		}
+		const int32 N = bIsPeriodic ? NumFrames : NumFrames - 1;
+		if (N <= 0)
+		{
+			GenerateRectangularWindow(WindowBuffer, NumFrames, NumChannels);
+			return;
+		}
+		const float PhaseDelta = (2.0f * PI) / static_cast<float>(N);
+		for (int32 FrameIndex = 0; FrameIndex < NumFrames; ++FrameIndex)
+		{
+			WindowBuffer[FrameIndex] = static_cast<float>(FrameIndex) * PhaseDelta;
+		}
+		UE::MathChamp::BatchCos(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(NumFrames));
+		for (int32 FrameIndex = 0; FrameIndex < NumFrames; ++FrameIndex)
+		{
+			WindowBuffer[FrameIndex] = 0.54f - (0.46f * WindowBuffer[FrameIndex]);
+		}
+		WindowPrivate::BroadcastMonoFramesToChannels(WindowBuffer, NumFrames, NumChannels);
 	}
 
 	void GenerateHannWindow(float* WindowBuffer, int32 NumFrames, int32 NumChannels, bool bIsPeriodic)
 	{
-		const int32 N = bIsPeriodic ? NumFrames : NumFrames - 1;
-		const float PhaseDelta = 2.0f * PI / N;
-		float Phase = 0.0f;
-
-		for (int32 FrameIndex = 0; FrameIndex < NumFrames; FrameIndex++)
+		if (NumFrames <= 0 || NumChannels <= 0)
 		{
-			const float Value = 0.5f * (1 - FMath::Cos(Phase));
-			Phase += PhaseDelta;
-
-			for (int32 ChannelIndex = 0; ChannelIndex < NumChannels; ChannelIndex++)
-			{
-				WindowBuffer[FrameIndex * NumChannels + ChannelIndex] = Value;
-			}
+			return;
 		}
+		const int32 N = bIsPeriodic ? NumFrames : NumFrames - 1;
+		if (N <= 0)
+		{
+			GenerateRectangularWindow(WindowBuffer, NumFrames, NumChannels);
+			return;
+		}
+		const float PhaseDelta = (2.0f * PI) / static_cast<float>(N);
+		for (int32 FrameIndex = 0; FrameIndex < NumFrames; ++FrameIndex)
+		{
+			WindowBuffer[FrameIndex] = static_cast<float>(FrameIndex) * PhaseDelta;
+		}
+		UE::MathChamp::BatchCos(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(NumFrames));
+		for (int32 FrameIndex = 0; FrameIndex < NumFrames; ++FrameIndex)
+		{
+			WindowBuffer[FrameIndex] = 0.5f * (1.0f - WindowBuffer[FrameIndex]);
+		}
+		WindowPrivate::BroadcastMonoFramesToChannels(WindowBuffer, NumFrames, NumChannels);
 	}
 
 	void GenerateBlackmanWindow(float* WindowBuffer, int32 NumFrames, int32 NumChannels, bool bIsPeriodic)
 	{
+		if (NumFrames <= 0 || NumChannels <= 0)
+		{
+			return;
+		}
 		const int32 N = bIsPeriodic ? NumFrames : NumFrames - 1;
+		if (N <= 1)
+		{
+			GenerateRectangularWindow(WindowBuffer, NumFrames, NumChannels);
+			return;
+		}
 		const int32 Midpoint = (N % 2) ? (N + 1) / 2 : N / 2;
+		const int32 HalfCount = FMath::Min(Midpoint + 1, NumFrames);
+		const float PhaseDelta = (2.0f * PI) / static_cast<float>(N - 1);
 
-		const float PhaseDelta = 2.0f * PI / (N - 1);
-		float Phase = 0.0f;
-
-		// Generate the first half of the window:
-		for (int32 FrameIndex = 0; FrameIndex <= Midpoint && FrameIndex < NumFrames; FrameIndex++)
+		for (int32 FrameIndex = 0; FrameIndex < HalfCount; ++FrameIndex)
 		{
-			const float Value = 0.42f - 0.5 * FMath::Cos(Phase) + 0.08 * FMath::Cos(2 * Phase);
-			Phase += PhaseDelta;
-
-			for (int32 ChannelIndex = 0; ChannelIndex < NumChannels; ChannelIndex++)
-			{
-				WindowBuffer[FrameIndex * NumChannels + ChannelIndex] = Value;
-			}
+			WindowBuffer[FrameIndex] = static_cast<float>(FrameIndex) * PhaseDelta;
 		}
-
-		// Flip first half for the second half of the window:
-		for (int32 FrameIndex = Midpoint + 1; FrameIndex < NumFrames; FrameIndex++)
+		// cos(2*Phase) = 2*cos^2(Phase) - 1, so a single BatchCos evaluation yields both harmonics!
+		UE::MathChamp::BatchCos(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(HalfCount));
+		for (int32 FrameIndex = 0; FrameIndex < HalfCount; ++FrameIndex)
 		{
-			const float Value = WindowBuffer[Midpoint - (FrameIndex - Midpoint)];
-			for (int32 ChannelIndex = 0; ChannelIndex < NumChannels; ChannelIndex++)
-			{
-				WindowBuffer[FrameIndex * NumChannels + ChannelIndex] = Value;
-			}
+			const float CosP = WindowBuffer[FrameIndex];
+			const float Cos2P = 2.0f * CosP * CosP - 1.0f;
+			WindowBuffer[FrameIndex] = 0.42f - 0.5f * CosP + 0.08f * Cos2P;
 		}
+		for (int32 FrameIndex = Midpoint + 1; FrameIndex < NumFrames; ++FrameIndex)
+		{
+			WindowBuffer[FrameIndex] = WindowBuffer[Midpoint - (FrameIndex - Midpoint)];
+		}
+		WindowPrivate::BroadcastMonoFramesToChannels(WindowBuffer, NumFrames, NumChannels);
+	}
+
+	void GenerateKaiserWindow(float* WindowBuffer, int32 NumFrames, int32 NumChannels, float Beta, bool bIsPeriodic)
+	{
+		if (NumFrames <= 0 || NumChannels <= 0)
+		{
+			return;
+		}
+		const int32 N = bIsPeriodic ? NumFrames : NumFrames - 1;
+		if (N <= 0 || Beta == 0.0f)
+		{
+			GenerateRectangularWindow(WindowBuffer, NumFrames, NumChannels);
+			return;
+		}
+		const float InvHalfN = 2.0f / static_cast<float>(N);
+		for (int32 FrameIndex = 0; FrameIndex < NumFrames; ++FrameIndex)
+		{
+			const float Norm = static_cast<float>(FrameIndex) * InvHalfN - 1.0f;
+			WindowBuffer[FrameIndex] = Beta * FMath::Sqrt(FMath::Max(0.0f, 1.0f - Norm * Norm));
+		}
+		UE::MathChamp::BatchI0(WindowBuffer, WindowBuffer, static_cast<SIZE_T>(NumFrames));
+		const float InvDenom = 1.0f / UE::MathChamp::ScalarI0(Beta);
+		for (int32 FrameIndex = 0; FrameIndex < NumFrames; ++FrameIndex)
+		{
+			WindowBuffer[FrameIndex] *= InvDenom;
+		}
+		WindowPrivate::BroadcastMonoFramesToChannels(WindowBuffer, NumFrames, NumChannels);
 	}
 
 	void GenerateWindow(float* InOutWindowBuffer, EWindowType InType, int32 InNumFrames, int32 InNumChannels, bool bIsPeriodic)
